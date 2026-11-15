@@ -24,9 +24,11 @@ export default function ServicePricesStep({ rows, busy, onChange, onConfirm, onB
     <div className="fixed inset-0 z-[500] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="prices-title">
       <div className="bg-white rounded-[2rem] w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl">
         <div className="px-6 py-5 border-b border-gray-100">
-          <h2 id="prices-title" className="text-xl font-extrabold text-gray-900 !m-0">כמה אתם לוקחים על כל שירות?</h2>
+          <h2 id="prices-title" className="text-xl font-extrabold text-gray-900 !m-0">
+            {rows.filter((r) => r.name.trim()).length > 1 ? `זיהינו ${rows.filter((r) => r.name.trim()).length} שירותים. כמה אתם לוקחים על כל אחד?` : 'כמה אתם לוקחים על השירות?'}
+          </h2>
           <p className="text-sm text-gray-600 mt-2 !mb-0">
-            אותו שירות עולה אחרת בכל עסק, ולכן אנחנו לא ממציאים מחירים. כתבו כאן את המחיר שלכם. שירות בלי מחיר יופיע באתר כ"מחיר לפי הצעה".
+            בדקו שהרשימה נכונה: אפשר לשנות שם, למחוק או להוסיף שירות. אותו שירות עולה אחרת בכל עסק, ולכן אנחנו לא ממציאים מחירים. שירות בלי מחיר יופיע באתר כ&quot;מחיר לפי הצעה&quot;.
           </p>
         </div>
 

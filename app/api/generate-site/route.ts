@@ -26,8 +26,11 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => null);
     const { businessDescription, action, services: ownerServices } = body ?? {};
     const suggesting = action === "suggest_services";
+    const splitting = action === "split_list";
+    const bucket = splitting ? "split" : suggesting ? "suggest" : "generate";
+    const bucketLimit = splitting ? 30 : suggesting ? 12 : RATE_LIMIT;
 
-    if (await isRateLimited(`${suggesting ? "suggest" : "generate"}:${user.id}`, suggesting ? 12 : RATE_LIMIT, RATE_WINDOW_MS)) {
+    if (await isRateLimited(`${bucket}:${user.id}`, bucketLimit, RATE_WINDOW_MS)) {
       return NextResponse.json(
         { error: "יותר מדי ניסיונות. נסה שוב בעוד כמה דקות." },
         { status: 429 }
@@ -46,6 +49,32 @@ export async function POST(req: Request) {
         { error: "התיאור ארוך מדי." },
         { status: 400 }
       );
+    }
+
+    // בעל העסק כותב בחופשיות ("תספורות גברים וילדים"), וה-AI מפרק לפריטים נפרדים.
+    // בעל העסק רואה את הרשימה ויכול לתקן אותה לפני שממשיכים.
+    if (splitting) {
+      const text = typeof body?.text === "string" ? body.text.trim().slice(0, 600) : "";
+      const kind = body?.kind === "categories" ? "categories" : "services";
+      if (!text) return NextResponse.json({ success: true, items: [] });
+      const what = kind === "categories" ? "קטגוריות מוצרים" : "שירותים";
+      const example = kind === "categories" ? '"שמפו ומרכך" הם שתי קטגוריות: "שמפו" ו"מרכך"' : '"תספורות גברים וילדים" הם שני שירותים: "תספורת גברים" ו"תספורת ילדים"';
+      const splitPrompt = `בעל עסק כתב בחופשיות את ה${what} שלו: "${text.replace(/"/g, "'")}".
+פרטי העסק: "${businessDescription.replace(/"/g, "'")}".
+פרק את הטקסט לרשימה של ${what} נפרדים. לדוגמה, ${example}. שמור על המילים של בעל העסק, אל תוסיף ${what} שהוא לא כתב, ואל תוסיף מחירים. שמות קצרים בעברית, עד 10 פריטים.
+החזר אך ורק JSON בצורה {"items": ["...", "..."]}, בלי מרכאות כפולות בתוך הטקסטים.`;
+      const rawSplit = await aiJson(splitPrompt, { maxTokens: 400, temperature: 0.2 });
+      let items: string[] = [];
+      try {
+        const parsed = JSON.parse(cleanJsonResponse(rawSplit));
+        items = (Array.isArray(parsed?.items) ? parsed.items : [])
+          .map((n: unknown) => (typeof n === "string" ? n.trim().slice(0, 60) : ""))
+          .filter(Boolean)
+          .slice(0, 10);
+      } catch {
+        items = [];
+      }
+      return NextResponse.json({ success: true, items });
     }
 
     if (suggesting) {

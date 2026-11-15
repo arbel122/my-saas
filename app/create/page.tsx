@@ -6,7 +6,6 @@ import { uploadSiteAssetWithError } from '@/app/utils/upload';
 import { ClockIcon, ImageIcon, PinIcon } from '@/app/components/SiteIcons';
 import { FONT_OPTIONS, STYLE_OPTIONS, SITE_BODY_FONT, detectPreset, siteLook, tintColor } from '@/app/utils/site-theme';
 import GallerySection from '@/app/components/GallerySection';
-import TagInput from '@/app/components/TagInput';
 import '@/app/site.css';
 import { supabase } from '@/app/utils/supabase';
 import { getAuthHeader } from '@/app/utils/auth-client';
@@ -112,9 +111,32 @@ export default function CreatePage() {
   // שלב המחירים: אחרי השאלות, ה-AI מציע שירותים (או לוקח את מה שהוקלד), ובעל העסק קובע כמה הוא לוקח על כל אחד
   const [priceRows, setPriceRows] = useState<PriceRow[] | null>(null);
 
+  // בעל העסק כותב בחופשיות, וה-AI מפרק לשירותים (או קטגוריות) נפרדים. אם ה-AI לא זמין, מפרקים לפי פסיקים.
+  const splitWithAi = async (text: string, kind: 'services' | 'categories'): Promise<string[]> => {
+    const fallback = text.split(/[,\n،;]/).map((name) => name.trim()).filter(Boolean);
+    if (!text.trim()) return [];
+    try {
+      const res = await fetch('/api/generate-site', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await getAuthHeader()) },
+        body: JSON.stringify({
+          action: 'split_list',
+          kind,
+          text,
+          businessDescription: `שם העסק: ${formData.businessName}. תחום הפעילות: ${formData.industry}.`,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data.items) && data.items.length > 0) return data.items;
+    } catch {
+      // נופלים לפירוק לפי פסיקים
+    }
+    return fallback;
+  };
+
   const startPriceStep = async () => {
     setIsLoading(true);
-    let names = formData.services.split(/[,\n،]/).map((name) => name.trim()).filter(Boolean).slice(0, 8);
+    let names = (await splitWithAi(formData.services, 'services')).slice(0, 8);
     if (names.length === 0) {
       try {
         const res = await fetch('/api/generate-site', {
@@ -162,16 +184,13 @@ export default function CreatePage() {
       return;
     }
 
+    setIsLoading(true);
+
     const productCategories = sellsProducts
-      ? formData.productCategories
-          .split(/[,\n،]/)
-          .map((name) => name.trim())
-          .filter(Boolean)
+      ? (await splitWithAi(formData.productCategories, 'categories'))
           .slice(0, 8)
           .map((name, i) => ({ id: `cat-${Date.now()}-${i}`, name, items: [] }))
       : [];
-
-    setIsLoading(true);
 
     const combinedDescription = `
       שם העסק: ${formData.businessName}.
@@ -1216,24 +1235,37 @@ export default function CreatePage() {
           </div>
 
           {(formData.needsBooking === 'yes' || formData.sellsProducts !== 'yes') && (
-            <TagInput
-              label="שירותים עיקריים"
-              placeholder="לדוגמה: תספורת גברים"
-              hint="כתבו שירות ולחצו Enter (או פסיק), ואז את הבא. כל תגית היא שירות נפרד עם מחיר משלו."
-              value={formData.services}
-              onChange={(services) => setFormData((prev) => ({ ...prev, services }))}
-              max={8}
-            />
+            <div>
+              <label htmlFor="services-free" className="block text-sm font-bold text-gray-700 mb-1.5">אילו שירותים אתם נותנים?</label>
+              <textarea
+                id="services-free"
+                name="services"
+                rows={2}
+                placeholder="לדוגמה: תספורות גברים וילדים, צבע ופן לנשים"
+                value={formData.services}
+                onChange={handleChange}
+                aria-describedby="services-free-hint"
+                className="w-full p-4 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 outline-none focus:border-blue-500 focus:bg-white transition-all font-medium text-sm resize-none"
+              />
+              <p id="services-free-hint" className="text-xs text-gray-500 mt-1.5">כתבו בחופשיות, איך שנוח לכם. ה-AI יפריד לשירותים נפרדים, ובשלב הבא תראו את הרשימה, תתקנו אם צריך ותקבעו מחיר לכל שירות.</p>
+            </div>
           )}
 
           {formData.sellsProducts === 'yes' && (
-            <TagInput
-              label="אילו קטגוריות מוצרים אתם מוכרים?"
-              placeholder="לדוגמה: שמפואים"
-              hint="כתבו קטגוריה ולחצו Enter (או פסיק). אחרי יצירת האתר, ה-AI ישאל כמה שאלות על כל קטגוריה ויבנה את רשימת המוצרים."
-              value={formData.productCategories}
-              onChange={(productCategories) => setFormData((prev) => ({ ...prev, productCategories }))}
-            />
+            <div>
+              <label htmlFor="categories-free" className="block text-sm font-bold text-gray-700 mb-1.5">אילו מוצרים אתם מוכרים?</label>
+              <textarea
+                id="categories-free"
+                name="productCategories"
+                rows={2}
+                placeholder="לדוגמה: שמפו ומרכך, מסכות לשיער, מי מלח"
+                value={formData.productCategories}
+                onChange={handleChange}
+                aria-describedby="categories-free-hint"
+                className="w-full p-4 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 outline-none focus:border-blue-500 focus:bg-white transition-all font-medium text-sm resize-none"
+              />
+              <p id="categories-free-hint" className="text-xs text-gray-500 mt-1.5">כתבו בחופשיות. ה-AI יחלק לקטגוריות, ואחרי יצירת האתר ישאל כמה שאלות על כל קטגוריה ויבנה את רשימת המוצרים.</p>
+            </div>
           )}
 
           <div>
