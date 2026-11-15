@@ -59,7 +59,7 @@ export default function CatalogSection({ catalog, themeColor = '#2563eb', phone,
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer" onClick={() => setOpenId(null)}></div>
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto relative z-10 p-6 md:p-8">
-            <button onClick={() => setOpenId(null)} aria-label="סגור" className="absolute top-4 left-4 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">✖</button>
+            <button onClick={() => setOpenId(null)} aria-label="סגור" className="absolute top-4 left-4 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">×</button>
             <h3 className="text-3xl font-extrabold text-gray-900 text-center mb-8">{active.name}</h3>
             <div className="grid sm:grid-cols-2 gap-5">
               {active.items.map((item, i) => (

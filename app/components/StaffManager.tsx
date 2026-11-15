@@ -94,7 +94,7 @@ export default function StaffManager({ siteId, businessName, serviceNames, staff
     <div className="fixed inset-0 z-[500] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
       <div className="bg-white rounded-[2rem] w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
         <div className="bg-gray-50 px-6 py-5 border-b border-gray-100 flex justify-between items-center sticky top-0">
-          <h3 className="text-xl font-extrabold text-gray-800">הצוות של {businessName} 👥</h3>
+          <h3 className="text-xl font-extrabold text-gray-800">הצוות של {businessName}</h3>
           <button onClick={onClose} aria-label="סגור" className="text-gray-400 hover:text-gray-800 text-3xl">&times;</button>
         </div>
 
@@ -111,7 +111,7 @@ export default function StaffManager({ siteId, businessName, serviceNames, staff
                     <div>
                       <p className="font-bold text-gray-900">{m.name}</p>
                       <p className={`text-xs font-bold ${m.status === 'active' ? 'text-green-700' : 'text-amber-700'}`}>
-                        {m.status === 'active' ? '✓ הצטרף/ה' : '⏳ מחכה לאישור ההזמנה'}
+                        {m.status === 'active' ? '✓ הצטרף/ה' : 'מחכה לאישור ההזמנה'}
                       </p>
                     </div>
                     <button
@@ -162,7 +162,7 @@ export default function StaffManager({ siteId, businessName, serviceNames, staff
                           }}
                           className="bg-white border border-gray-200 text-gray-700 text-sm font-bold px-4 py-2 rounded-xl hover:bg-gray-100"
                         >
-                          {copiedId === m.id ? '✓ הועתק' : '📋 העתק קישור'}
+                          {copiedId === m.id ? '✓ הועתק' : 'העתק קישור'}
                         </button>
                         <a
                           href={`https://wa.me/?text=${encodeURIComponent(inviteText(m))}`}
@@ -170,7 +170,7 @@ export default function StaffManager({ siteId, businessName, serviceNames, staff
                           rel="noopener noreferrer"
                           className="bg-[#15803d] hover:bg-[#166534] text-white text-sm font-bold px-4 py-2 rounded-xl"
                         >
-                          💬 שלח בוואטסאפ
+                          שלח בוואטסאפ
                         </a>
                       </div>
                     </div>
@@ -181,7 +181,7 @@ export default function StaffManager({ siteId, businessName, serviceNames, staff
           )}
 
           <div className="border-2 border-dashed border-gray-200 rounded-2xl p-4 space-y-3">
-            <p className="font-bold text-gray-800">➕ הוספת מטפל</p>
+            <p className="font-bold text-gray-800">הוספת מטפל</p>
             <input className={inputCls} placeholder="שם המטפל (למשל דני)" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
             <div>
               <p className="text-xs font-bold text-gray-600 mb-2">אילו שירותים הוא עושה?</p>

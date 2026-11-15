@@ -4,7 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { uploadSiteAssetWithError } from '@/app/utils/upload';
 import { ClockIcon, ImageIcon, PinIcon } from '@/app/components/SiteIcons';
-import { SITE_BODY_FONT, siteLook, tintColor } from '@/app/utils/site-theme';
+import { FONT_OPTIONS, STYLE_OPTIONS, SITE_BODY_FONT, detectPreset, siteLook, tintColor } from '@/app/utils/site-theme';
+import GallerySection from '@/app/components/GallerySection';
 import '@/app/site.css';
 import { supabase } from '@/app/utils/supabase';
 import { getAuthHeader } from '@/app/utils/auth-client';
@@ -215,7 +216,7 @@ export default function CreatePage() {
         stories: [],
         themeColor: '#2563eb',
         saleBannerActive: false,
-        saleBannerText: '🔥 מבצע השקה מיוחד!',
+        saleBannerText: 'מבצע השקה מיוחד!',
         saleConfig: null,
         contactPhone: ''
       };
@@ -273,7 +274,7 @@ export default function CreatePage() {
       urgencyText = `המבצע מסתיים ב-${formattedDate} בשעה ${saleConfigForm.endTime}!`;
     }
 
-    const defaultText = `🔥 מבצע השקה: ב-${saleConfigForm.discountPercentage}% הנחה! - ${urgencyText}`;
+    const defaultText = `מבצע השקה: ב-${saleConfigForm.discountPercentage}% הנחה! - ${urgencyText}`;
 
     const newData = {
       ...siteData,
@@ -370,6 +371,7 @@ export default function CreatePage() {
 
   // העלאת תמונה לשירות או לתמונת הפתיחה (נשמרת בענן, מוגבלת ל-3MB)
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+  const [showDesign, setShowDesign] = useState(false);
   const uploadImageTo = async (key: string, file: File | undefined, apply: (url: string) => void) => {
     if (!isEditing || !file) return;
     setUploadingKey(key);
@@ -496,9 +498,7 @@ export default function CreatePage() {
                   onClick={() => updateField('saleBannerActive', false)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/20 hover:bg-black/40 rounded-full w-8 h-8 flex items-center justify-center text-sm transition-colors shadow"
                   title="כבה מבצע"
-                >
-                  ✖
-                </button>
+                >×</button>
               )}
             </div>
           </div>
@@ -509,7 +509,7 @@ export default function CreatePage() {
           <div className="fixed inset-0 z-[500] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-white rounded-[2rem] w-full max-w-lg overflow-hidden shadow-2xl flex flex-col animate-in zoom-in-95 duration-200">
               <div className="bg-gray-50 px-6 py-5 border-b border-gray-100 flex justify-between items-center">
-                <h3 className="text-xl font-extrabold text-gray-800">הגדרת מבצע חדש 🎁</h3>
+                <h3 className="text-xl font-extrabold text-gray-800">הגדרת מבצע חדש</h3>
                 <button onClick={() => setIsSaleModalOpen(false)} className="text-gray-400 hover:text-gray-800 text-3xl transition-colors">&times;</button>
               </div>
 
@@ -584,7 +584,7 @@ export default function CreatePage() {
                 </div>
 
                 <button onClick={handleSaveSaleConfig} className="w-full bg-gradient-to-r from-red-600 to-orange-500 text-white font-black py-4 rounded-xl shadow-lg hover:shadow-red-500/30 hover:scale-[1.02] transition-all text-lg">
-                  הפעל מבצע עכשיו! 🚀
+                  הפעל מבצע עכשיו
                 </button>
               </div>
             </div>
@@ -608,7 +608,7 @@ export default function CreatePage() {
           <div className="fixed inset-0 z-[500] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-white rounded-[2rem] w-full max-w-lg overflow-hidden shadow-2xl flex flex-col animate-in zoom-in-95 duration-200">
               <div className="bg-gray-50 px-6 py-5 border-b border-gray-100 flex justify-between items-center">
-                <h3 className="text-xl font-extrabold text-gray-800">הוספת סטורי חדש 📸</h3>
+                <h3 className="text-xl font-extrabold text-gray-800">הוספת סטורי חדש</h3>
                 <button onClick={() => setIsStoryEditorOpen(false)} className="text-gray-400 hover:text-gray-800 text-3xl transition-colors">&times;</button>
               </div>
               <div className="p-8 flex flex-col gap-6">
@@ -619,7 +619,7 @@ export default function CreatePage() {
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-2">בחר תמונות (אפשר לבחור כמה ביחד)</label>
                   <div onClick={() => fileInputRef.current?.click()} className="w-full border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center cursor-pointer hover:bg-blue-50 hover:border-blue-400 transition-all flex flex-col items-center justify-center group">
-                    <span className="text-5xl mb-3 group-hover:scale-110 transition-transform">🖼️</span>
+                    <ImageIcon className="w-10 h-10 mb-3 text-gray-400" />
                     <span className="font-bold text-blue-600 text-lg">לחץ כאן כדי לבחור תמונות</span>
                   </div>
                   <input type="file" accept="image/*" multiple ref={fileInputRef} onChange={handleStoryImagesSelect} className="hidden" />
@@ -668,7 +668,7 @@ export default function CreatePage() {
               </button>
             </div>
             {isEditing && (
-              <button onClick={() => deleteStoryGroup(activeStoryGroupIndex)} className="absolute bottom-10 bg-red-600/90 text-white px-8 py-4 rounded-full font-bold shadow-2xl hover:bg-red-500 hover:scale-105 transition-all z-50 backdrop-blur-md border border-red-400/30">🗑️ מחק את הקבוצה הזו</button>
+              <button onClick={() => deleteStoryGroup(activeStoryGroupIndex)} className="absolute bottom-10 bg-red-600/90 text-white px-8 py-4 rounded-full font-bold shadow-2xl hover:bg-red-500 hover:scale-105 transition-all z-50 backdrop-blur-md border border-red-400/30">מחק את הקבוצה הזו</button>
             )}
           </div>
         )}
@@ -690,7 +690,7 @@ export default function CreatePage() {
         {isBookingModalOpen && !siteData.id && (
           <div className="fixed inset-0 z-[500] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
             <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 text-center space-y-4">
-              <div className="text-5xl">📅</div>
+              <ClockIcon className="w-10 h-10 mx-auto text-gray-400" />
               <h3 className="text-2xl font-extrabold text-gray-900">קודם צריך לשמור את האתר</h3>
               <p className="text-gray-600">קביעת תור אמיתית עובדת רק באתר שנשמר. לחצו על הכפתור הכהה בתחתית הדף ("שמור" או "פרסם"), ואז חזרו לכאן כדי לבדוק אותה.</p>
               <button onClick={() => setIsBookingModalOpen(false)} className="w-full bg-gray-900 text-white font-bold py-3 rounded-xl hover:bg-black">הבנתי</button>
@@ -714,37 +714,44 @@ export default function CreatePage() {
             >
               לדשבורד
             </button>
-            <button onClick={() => setShowSettings(!showSettings)} className="bg-gray-50 p-2.5 rounded-full border border-gray-200 hover:bg-gray-100 hover:scale-105 transition-all text-xl shadow-sm">⚙️</button>
+            <button
+              type="button"
+              onClick={() => setShowDesign(true)}
+              className="bg-gray-900 text-white px-3 sm:px-5 py-2.5 rounded-full font-bold text-xs sm:text-sm shadow-sm hover:bg-black transition-all whitespace-nowrap"
+            >
+              עיצוב
+            </button>
+            <button onClick={() => setShowSettings(!showSettings)} className="bg-gray-50 p-2.5 rounded-full border border-gray-200 hover:bg-gray-100 hover:scale-105 transition-all text-xl shadow-sm text-gray-700" aria-label="הגדרות האתר"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg></button>
             {showSettings && (
               <div className="absolute top-14 left-0 bg-white border border-gray-100 shadow-2xl rounded-2xl w-64 overflow-hidden flex flex-col z-[100] animate-in slide-in-from-top-2">
                 {!siteData.saleBannerActive && (
                   <button className="px-5 py-4 text-right hover:bg-orange-50 text-orange-600 font-bold flex justify-between items-center transition-colors border-b border-gray-50" onClick={() => { setIsSaleModalOpen(true); setShowSettings(false); }}>
-                    <span>הפעל סייל/מבצע</span><span>📣</span>
+                    <span>הפעל סייל/מבצע</span>
                   </button>
                 )}
                 <button className="px-5 py-4 text-right hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors" onClick={() => { updateField('bookingEnabled', siteData.bookingEnabled === false); setShowSettings(false); }}>
-                  <span>{siteData.bookingEnabled === false ? 'הפעל קביעת תורים' : 'כבה קביעת תורים'}</span><span>📅</span>
+                  <span>{siteData.bookingEnabled === false ? 'הפעל קביעת תורים' : 'כבה קביעת תורים'}</span>
                 </button>
                 <button className="px-5 py-4 text-right hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors" onClick={() => { updateField('showServices', siteData.showServices === false); setShowSettings(false); }}>
-                  <span>{siteData.showServices === false ? 'הצג סעיף שירותים' : 'הסתר סעיף שירותים'}</span><span>💈</span>
+                  <span>{siteData.showServices === false ? 'הצג סעיף שירותים' : 'הסתר סעיף שירותים'}</span>
                 </button>
                 {(siteData.catalog || []).length === 0 && (
                   <button className="px-5 py-4 text-right hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors" onClick={() => { updateField('showProducts', siteData.showProducts !== true); setShowSettings(false); }}>
-                    <span>{siteData.showProducts === true ? 'הסתר סעיף מוצרים' : 'הוסף סעיף מוצרים'}</span><span>🛍️</span>
+                    <span>{siteData.showProducts === true ? 'הסתר סעיף מוצרים' : 'הוסף סעיף מוצרים'}</span>
                   </button>
                 )}
-                <button className="px-5 py-4 text-right hover:bg-gray-50 border-b border-gray-50 text-gray-700 font-medium flex justify-between items-center transition-colors" onClick={() => setShowSettings(false)}><span>המשך עריכה</span><span>✏️</span></button>
-                <button className="px-5 py-4 text-right hover:bg-red-50 text-red-600 font-medium flex justify-between items-center transition-colors border-b border-gray-50" onClick={resetAndGoHome}><span>יצירת אתר חדש</span><span>🔄</span></button>
+                <button className="px-5 py-4 text-right hover:bg-gray-50 border-b border-gray-50 text-gray-700 font-medium flex justify-between items-center transition-colors" onClick={() => setShowSettings(false)}><span>המשך עריכה</span></button>
+                <button className="px-5 py-4 text-right hover:bg-red-50 text-red-600 font-medium flex justify-between items-center transition-colors border-b border-gray-50" onClick={resetAndGoHome}><span>יצירת אתר חדש</span></button>
                 
                 <button className="px-5 py-4 text-right hover:bg-red-100 text-red-700 font-bold flex justify-between items-center transition-colors bg-red-50/50" onClick={() => { setShowSettings(false); router.push('/dashboard?subscription=1'); }}>
-                  <span>הפסקת תשלום (ביטול מנוי)</span><span>💳</span>
+                  <span>הפסקת תשלום (ביטול מנוי)</span>
                 </button>
               </div>
             )}
             {siteData.bookingEnabled !== false && (
               <button onClick={() => openBookingModal()} className="hidden md:block bg-gray-50 text-gray-800 border border-gray-200 px-6 py-2.5 rounded-full font-bold shadow-sm hover:bg-gray-100 hover:shadow transition-all">קביעת תור</button>
             )}
-            <button onClick={scrollToContact} className="text-white px-4 sm:px-7 py-2.5 rounded-full font-bold text-sm sm:text-base whitespace-nowrap shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all" style={{ backgroundColor: siteData.themeColor }}>צור קשר</button>
+            <button onClick={scrollToContact} className="hidden sm:block text-white px-4 sm:px-7 py-2.5 rounded-full font-bold text-sm sm:text-base whitespace-nowrap shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all" style={{ backgroundColor: siteData.themeColor }}>צור קשר</button>
           </div>
         </header>
 
@@ -752,9 +759,86 @@ export default function CreatePage() {
         <div className="fixed bottom-28 left-1/2 transform -translate-x-1/2 z-50 max-w-[calc(100vw-16px)] bg-white/90 backdrop-blur-md px-3 sm:px-6 py-3 sm:py-3.5 rounded-full shadow-2xl border border-gray-100 flex items-center gap-2 sm:gap-3 transition-all">
           <span className="hidden sm:inline text-sm font-bold text-gray-700 ml-2">צבע מותג:</span>
           {themeColors.map((color) => (
-            <button key={color} onClick={() => updateField('themeColor', color)} className={`w-8 h-8 rounded-full transition-all ${siteData.themeColor === color ? 'ring-4 ring-offset-2 ring-gray-200 scale-110 shadow-md' : 'border border-gray-200 shadow-sm hover:scale-110'}`} style={{ backgroundColor: color }} />
+            <button key={color} onClick={() => updateField('themeColor', color)} aria-label={`צבע ${color}`} className={`w-8 h-8 rounded-full transition-all ${siteData.themeColor === color ? 'ring-4 ring-offset-2 ring-gray-200 scale-110 shadow-md' : 'border border-gray-200 shadow-sm hover:scale-110'}`} style={{ backgroundColor: color }} />
           ))}
+          {/* כל צבע שרוצים: בורר הצבעים של המכשיר */}
+          <label
+            className={`relative w-8 h-8 rounded-full overflow-hidden cursor-pointer shadow-sm focus-within:ring-4 focus-within:ring-offset-2 focus-within:ring-gray-300 ${!themeColors.includes(siteData.themeColor) ? 'ring-4 ring-offset-2 ring-gray-200' : 'border border-gray-200'}`}
+            title="צבע אחר"
+            style={{ background: !themeColors.includes(siteData.themeColor) && siteData.themeColor ? siteData.themeColor : 'conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444)' }}
+          >
+            <input type="color" value={/^#[0-9a-f]{6}$/i.test(siteData.themeColor || '') ? siteData.themeColor : '#2563eb'} onChange={(e) => updateField('themeColor', e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="בחירת צבע מותג אחר" />
+          </label>
         </div>
+
+        {/* === חלון עיצוב: סגנון, גופן וצבע === */}
+        {showDesign && (
+          <div className="fixed inset-0 z-[250] bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowDesign(false)}>
+            <div role="dialog" aria-modal="true" aria-labelledby="design-title" className="bg-white w-full sm:max-w-lg max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 space-y-7" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between">
+                <h3 id="design-title" className="text-2xl font-extrabold text-gray-900">עיצוב האתר</h3>
+                <button type="button" onClick={() => setShowDesign(false)} aria-label="סגירה" className="bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">×</button>
+              </div>
+
+              <fieldset>
+                <legend className="font-bold text-gray-900 mb-1">סגנון</legend>
+                <p className="text-sm text-gray-500 mb-3">משנה פינות, יישור וגוון הרקע. ברירת המחדל נבחרת לפי סוג העסק.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {STYLE_OPTIONS.map((o) => {
+                    const on = (siteData.stylePreset || detectPreset(siteData)) === o.id;
+                    return (
+                      <button key={o.id} type="button" aria-pressed={on} onClick={() => updateField('stylePreset', o.id)} className={`text-right p-3 rounded-xl border-2 ${on ? 'border-gray-900 bg-gray-50' : 'border-gray-200 hover:border-gray-400'}`}>
+                        <span className="block font-bold text-gray-900">{o.label}</span>
+                        <span className="block text-xs text-gray-500 mt-0.5">{o.hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend className="font-bold text-gray-900 mb-3">גופן לכותרות</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" aria-pressed={!siteData.headingFont} onClick={() => updateField('headingFont', '')} className={`text-right p-3 rounded-xl border-2 ${!siteData.headingFont ? 'border-gray-900 bg-gray-50' : 'border-gray-200 hover:border-gray-400'}`}>
+                    <span className="block font-bold text-gray-900">לפי הסגנון</span>
+                    <span className="block text-xs text-gray-500 mt-0.5">הגופן שמתאים לסגנון שנבחר</span>
+                  </button>
+                  {FONT_OPTIONS.map((f) => {
+                    const on = siteData.headingFont === f.id;
+                    return (
+                      <button key={f.id} type="button" aria-pressed={on} onClick={() => updateField('headingFont', f.id)} className={`text-right p-3 rounded-xl border-2 ${on ? 'border-gray-900 bg-gray-50' : 'border-gray-200 hover:border-gray-400'}`}>
+                        <span className={`block text-2xl text-gray-900 leading-tight ${f.className}`}>{siteData.businessName || 'שם העסק'}</span>
+                        <span className="block text-xs text-gray-500 mt-1">{f.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend className="font-bold text-gray-900 mb-3">צבע המותג</legend>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {themeColors.map((color) => (
+                    <button key={color} type="button" onClick={() => updateField('themeColor', color)} aria-label={`צבע ${color}`} aria-pressed={siteData.themeColor === color} className={`w-9 h-9 rounded-full ${siteData.themeColor === color ? 'ring-4 ring-offset-2 ring-gray-300' : 'border border-gray-200'}`} style={{ backgroundColor: color }} />
+                  ))}
+                  <label className="inline-flex items-center gap-2 px-3 py-2 rounded-full border border-gray-200 cursor-pointer text-sm font-bold text-gray-700 focus-within:ring-4 focus-within:ring-gray-300">
+                    <input type="color" value={/^#[0-9a-f]{6}$/i.test(siteData.themeColor || '') ? siteData.themeColor : '#2563eb'} onChange={(e) => updateField('themeColor', e.target.value)} className="w-7 h-7 rounded-full border-0 p-0 bg-transparent cursor-pointer" />
+                    כל צבע אחר
+                  </label>
+                </div>
+                <p className="text-xs text-gray-500 mt-2">אם הצבע בהיר מדי לקריאה, האתר מכהה אותו מעט בכפתורים כדי שהטקסט יהיה קריא.</p>
+              </fieldset>
+
+              <p className="text-sm text-gray-600 bg-gray-50 rounded-xl p-4">
+                תמונות: אפשר להחליף את תמונת הפתיחה (בכפתור שעליה), להוסיף תמונה לכל שירות, ולהוסיף גלריה שלמה בחלק &quot;גלריה&quot; שמתחת לשירותים.
+              </p>
+
+              <button type="button" onClick={() => setShowDesign(false)} className="w-full bg-gray-900 text-white font-bold py-3.5 rounded-xl hover:bg-black">
+                סיום
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-50 flex gap-4">
           <button onClick={handlePublish} disabled={isSaving} className="bg-gray-900 text-white px-5 sm:px-10 py-3 sm:py-4 rounded-full shadow-2xl flex items-center gap-2 sm:gap-3 whitespace-nowrap hover:bg-black hover:shadow-black/20 hover:-translate-y-1 transition-all border border-gray-800 disabled:opacity-60 disabled:cursor-not-allowed">
@@ -766,7 +850,6 @@ export default function CreatePage() {
                 </>
               )}
             </span>
-            <span className="text-xl">🚀</span>
           </button>
         </div>
 
@@ -925,7 +1008,7 @@ export default function CreatePage() {
                       <div className="absolute top-2 left-0 flex gap-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                         {index > 0 && <button onClick={() => moveService(index, 'up')} aria-label="העבר למעלה" className="bg-gray-100 text-gray-600 w-8 h-8 rounded-full hover:bg-gray-200">↑</button>}
                         {index < siteData.services.length - 1 && <button onClick={() => moveService(index, 'down')} aria-label="העבר למטה" className="bg-gray-100 text-gray-600 w-8 h-8 rounded-full hover:bg-gray-200">↓</button>}
-                        <button onClick={() => removeService(index)} aria-label="מחיקת שירות" className="bg-red-50 text-red-500 w-8 h-8 rounded-full hover:bg-red-500 hover:text-white">✖</button>
+                        <button onClick={() => removeService(index)} aria-label="מחיקת שירות" className="bg-red-50 text-red-500 w-8 h-8 rounded-full hover:bg-red-500 hover:text-white">×</button>
                       </div>
                     )}
                   </li>
@@ -939,6 +1022,22 @@ export default function CreatePage() {
 {showServiceWizard && (
           <ServiceWizard businessName={siteData.businessName} industry={formData.industry} onAdd={addWizardService} onClose={() => setShowServiceWizard(false)} />
         )}
+
+{/* === גלריה === */}
+        <GallerySection
+          images={Array.isArray(siteData.gallery) ? siteData.gallery : []}
+          headingClass={look.heading}
+          cardClass={look.card}
+          buttonClass={look.button}
+          themeColor={siteData.themeColor}
+          editable={isEditing}
+          onChange={(gallery) => updateField('gallery', gallery)}
+          onUpload={async (file) => {
+            const { url, error } = await uploadSiteAssetWithError(file);
+            if (!url) alert(error || 'שגיאה בהעלאת התמונה.');
+            return url || null;
+          }}
+        />
 
 {/* === קטגוריות מוצרים === */}
         {(siteData.showProducts === true || (siteData.catalog || []).length > 0) && (
@@ -959,9 +1058,9 @@ export default function CreatePage() {
               <div className="text-center md:text-right">
                 <textarea value={siteData.contactText || 'אשמח לשמוע מכם!'} onChange={(e) => updateField('contactText', e.target.value)} className="text-xl md:text-2xl text-gray-300 bg-transparent outline-none w-full resize-none hover:bg-gray-800 focus:bg-gray-800 p-4 rounded-2xl cursor-text font-medium leading-relaxed transition-colors" rows={3} />
                 <div className="mt-8 p-8 bg-gray-800 rounded-[2rem] border border-gray-700 text-right shadow-xl">
-                  <label className="block text-sm font-bold text-gray-400 mb-4 uppercase tracking-wider">📞 הגדרת וואטסאפ לעסק:</label>
+                  <label className="block text-sm font-bold text-gray-400 mb-4 ">הגדרת וואטסאפ לעסק:</label>
                   <input className="w-full p-4 bg-gray-900 border border-gray-700 text-white rounded-xl outline-none text-left font-mono focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all" dir="ltr" placeholder="0501234567" value={siteData.contactPhone || ''} onChange={(e) => updateField('contactPhone', e.target.value)} />
-                  <label className="block text-sm font-bold text-gray-400 mt-6 mb-2 uppercase tracking-wider">קישור לכתיבת ביקורת בגוגל (לא חובה):</label>
+                  <label className="block text-sm font-bold text-gray-400 mt-6 mb-2">קישור לכתיבת ביקורת בגוגל (לא חובה):</label>
                   <input className="w-full p-4 bg-gray-900 border border-gray-700 text-white rounded-xl outline-none text-left font-mono text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all" dir="ltr" placeholder="https://g.page/r/..." value={siteData.googleReviewUrl || ''} onChange={(e) => updateField('googleReviewUrl', e.target.value)} />
                   <p className="text-xs text-gray-500 mt-2">בפרופיל העסק בגוגל לוחצים על "בקשו ביקורות" ומעתיקים את הקישור. הוא יופיע באתר כשיש ביקורות.</p>
                 </div>
@@ -1001,7 +1100,7 @@ export default function CreatePage() {
   return (
     <div dir="rtl" className="min-h-screen flex items-center justify-center bg-gray-50 p-4 font-sans py-12">
       <div className="max-w-2xl w-full bg-white rounded-[2.5rem] shadow-2xl shadow-gray-200/50 p-8 md:p-12 border border-gray-100 relative overflow-hidden">
-        <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-2 text-center tracking-tight">האתר המקצועי שלך בדרך 🚀</h1>
+        <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-2 text-center tracking-tight">האתר המקצועי שלך בדרך</h1>
         <p className="text-gray-500 text-center mb-8 text-sm">מלא את הפרטים הבאים כדי שה-AI שלנו יבנה לך אתר מעוצב בשניות</p>
         
         <form onSubmit={handleGenerate} className="space-y-5">
@@ -1167,7 +1266,7 @@ export default function CreatePage() {
                 <span>ה-AI יוצר את האתר שלך...</span>
               </>
             ) : (
-              <span>צור לי אתר עכשיו ✨</span>
+              <span>צור לי אתר עכשיו</span>
             )}
           </button>
         </form>

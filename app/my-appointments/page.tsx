@@ -19,7 +19,7 @@ export default function MyAppointmentsPage() {
       </nav>
       <main className="max-w-2xl mx-auto px-6 py-10 space-y-6">
         <div>
-          <h1 className="text-3xl font-black text-gray-900">התורים שלי 📅</h1>
+          <h1 className="text-3xl font-black text-gray-900">התורים שלי</h1>
           <p className="text-gray-500 mt-1">כל התורים שקבעת, בכל מכשיר. אפשר לבטל לפני התור, ולכתוב ביקורת אחריו.</p>
         </div>
         <MyAppointmentsList />

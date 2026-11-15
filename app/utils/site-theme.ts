@@ -47,9 +47,36 @@ const LOOKS: Record<SitePreset, Omit<SiteLook, 'preset'>> = {
   general: { heading: `${BODY} font-extrabold`, card: 'rounded-2xl', hero: 'rounded-3xl', button: 'rounded-full', heroAlign: 'center', tint: 0.06 },
 };
 
+// סגנונות שבעל העסק יכול לבחור בעצמו בעורך (במקום הזיהוי האוטומטי לפי התחום)
+export const STYLE_OPTIONS: Array<{ id: SitePreset; label: string; hint: string }> = [
+  { id: 'general', label: 'נקי ומודרני', hint: 'מאוזן, מתאים לכל עסק' },
+  { id: 'beauty', label: 'רך ואלגנטי', hint: 'פינות עגולות, כותרות קלאסיות' },
+  { id: 'professional', label: 'רשמי', hint: 'קווים ישרים, טקסט בצד' },
+  { id: 'food', label: 'חם ונועז', hint: 'כותרות עבות, רקע חם' },
+  { id: 'trades', label: 'חזק ופשוט', hint: 'כותרות כבדות, פינות קטנות' },
+  { id: 'fitness', label: 'אנרגטי', hint: 'כותרות כבדות, צבע בולט' },
+];
+
+// גופני כותרות לבחירה. כל אחד מהם תומך בעברית.
+export type HeadingFont = 'serif' | 'display' | 'bold' | 'clean';
+export const FONT_OPTIONS: Array<{ id: HeadingFont; label: string; className: string }> = [
+  { id: 'serif', label: 'קלאסי', className: `${SERIF} font-bold` },
+  { id: 'display', label: 'עגול ועבה', className: DISPLAY },
+  { id: 'bold', label: 'חזק', className: `${BOLD} font-extrabold` },
+  { id: 'clean', label: 'נקי', className: `${BODY} font-extrabold` },
+];
+
+export const isStylePreset = (v: unknown): v is SitePreset => STYLE_OPTIONS.some((o) => o.id === v);
+export const isHeadingFont = (v: unknown): v is HeadingFont => FONT_OPTIONS.some((o) => o.id === v);
+
+// בחירה של בעל העסק גוברת על הזיהוי האוטומטי לפי התחום
 export function siteLook(siteData: any): SiteLook {
-  const preset = detectPreset(siteData);
-  return { preset, ...LOOKS[preset] };
+  const chosen: unknown = siteData?.stylePreset;
+  const preset: SitePreset = isStylePreset(chosen) ? chosen : detectPreset(siteData);
+  const look: SiteLook = { preset, ...LOOKS[preset] };
+  const font = FONT_OPTIONS.find((f) => f.id === siteData?.headingFont);
+  if (font) look.heading = font.className;
+  return look;
 }
 
 // גופן הגוף של האתר

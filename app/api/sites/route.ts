@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { getUserFromRequest, UUID_RE } from '@/app/utils/auth';
 import { slugBase } from '@/app/utils/slug';
+import { isHeadingFont, isStylePreset } from '@/app/utils/site-theme';
 
 const MAX_CONTENT_BYTES = 1_000_000;
 const MAX_SITES_PER_USER = 20;
@@ -67,6 +68,20 @@ export async function POST(req: Request) {
         ok = false;
       }
       if (!ok) delete content.googleReviewUrl;
+    }
+
+    // גלריה: רק תמונות מהאחסון שלנו, עד 24
+    if (content.gallery !== undefined) {
+      content.gallery = Array.isArray(content.gallery)
+        ? content.gallery.filter((src: unknown) => typeof src === 'string' && src.startsWith(imagePrefix)).slice(0, 24)
+        : [];
+    }
+
+    // עיצוב שבעל העסק בחר: רק ערכים מוכרים, וצבע בפורמט #rrggbb
+    if (content.stylePreset !== undefined && !isStylePreset(content.stylePreset)) delete content.stylePreset;
+    if (content.headingFont !== undefined && !isHeadingFont(content.headingFont)) delete content.headingFont;
+    if (content.themeColor !== undefined && !(typeof content.themeColor === 'string' && /^#[0-9a-f]{6}$/i.test(content.themeColor))) {
+      delete content.themeColor;
     }
 
     const siteName =

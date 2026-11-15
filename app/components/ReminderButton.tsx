@@ -44,7 +44,7 @@ export default function ReminderButton({ appt, businessName }: { appt: Appt; bus
       }}
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold ${sent ? 'bg-gray-100 text-gray-600' : 'bg-[#15803d] text-white hover:bg-[#166534]'}`}
     >
-      {sent ? '✓ נשלחה, שלח שוב' : '💬 שלח תזכורת'}
+      {sent ? '✓ נשלחה, שלח שוב' : 'שלח תזכורת'}
     </a>
   );
 }

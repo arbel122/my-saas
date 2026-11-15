@@ -55,9 +55,7 @@ export default function ServicePricesStep({ rows, busy, onChange, onConfirm, onB
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-bold" aria-hidden="true">₪</span>
               </div>
               {rows.length > 1 && (
-                <button type="button" onClick={() => remove(index)} aria-label={`הסר את ${row.name || `שירות ${index + 1}`}`} className="w-9 h-9 shrink-0 rounded-full text-gray-400 hover:bg-red-50 hover:text-red-500">
-                  ✖
-                </button>
+                <button type="button" onClick={() => remove(index)} aria-label={`הסר את ${row.name || `שירות ${index + 1}`}`} className="w-9 h-9 shrink-0 rounded-full text-gray-400 hover:bg-red-50 hover:text-red-500">×</button>
               )}
             </div>
           ))}

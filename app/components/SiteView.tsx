@@ -5,6 +5,7 @@ import Link from 'next/link';
 import ReviewsSection from './ReviewsSection';
 import BookingModal from './BookingModal';
 import CatalogSection from './CatalogSection';
+import GallerySection from './GallerySection';
 import MyAppointmentsModal from './MyAppointmentsModal';
 import '../site.css';
 import { CalendarIcon, ClockIcon, PhoneIcon, PinIcon, WhatsappIcon } from './SiteIcons';
@@ -98,7 +99,6 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
         <div className="fixed inset-0 z-[400] flex items-center justify-center p-4" dir="rtl">
           <div className="absolute inset-0 bg-black/60" onClick={() => setShowDemoNotice(false)} />
           <div className="relative bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 text-center">
-            <div className="text-5xl mb-3">✨</div>
             <h2 className="text-2xl font-black text-gray-900 mb-2">זו רק דוגמה</h2>
             <p className="text-gray-600 mb-6">
               באתר אמיתי כאן הלקוחות בוחרים שעה פנויה מהיומן שלך וקובעים תור, והכול מגיע אליך לדשבורד ולוואטסאפ.
@@ -260,6 +260,14 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
           </div>
         </section>
       )}
+
+      <GallerySection
+        images={Array.isArray(siteData.gallery) ? siteData.gallery : []}
+        headingClass={look.heading}
+        cardClass={look.card}
+        buttonClass={look.button}
+        themeColor={theme}
+      />
 
       <CatalogSection
         catalog={siteData.catalog}

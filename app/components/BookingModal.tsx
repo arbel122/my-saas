@@ -144,11 +144,10 @@ export default function BookingModal({
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-6" dir="rtl">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer" onClick={onClose}></div>
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[95vh] overflow-y-auto relative z-10 p-6 md:p-8">
-        <button onClick={onClose} aria-label="סגור" className="absolute top-4 left-4 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">✖</button>
+        <button onClick={onClose} aria-label="סגור" className="absolute top-4 left-4 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">×</button>
 
         {loggedIn === false && !booked ? (
           <div className="py-10 text-center space-y-4 max-w-md mx-auto">
-            <div className="text-5xl">🔐</div>
             <h2 className="text-2xl font-black text-gray-900">כדי לקבוע תור צריך להתחבר</h2>
             <p className="text-gray-600">
               התחברו (או הירשמו בחינם), ואז כל התורים שלכם יישמרו ב&quot;התורים שלי&quot;, בכל מכשיר, עם אפשרות לבטל ולכתוב ביקורת.
@@ -159,7 +158,6 @@ export default function BookingModal({
           </div>
         ) : booked ? (
           <div className="py-6 text-center space-y-5 max-w-lg mx-auto">
-            <div className="text-5xl">🎉</div>
             <h2 className="text-3xl font-black text-emerald-900">התור נשמר!</h2>
             <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-emerald-900 font-bold">
               {booked.service}{booked.staffName ? ` אצל ${booked.staffName}` : ''}<br />
@@ -176,13 +174,13 @@ export default function BookingModal({
                   rel="noopener noreferrer"
                   className="block bg-[#15803d] hover:bg-[#166534] text-white font-extrabold text-lg py-4 rounded-xl shadow-lg transition-all"
                 >
-                  💬 שלח הודעה בוואטסאפ
+                  שלח הודעה בוואטסאפ
                 </a>
                 <a
                   href={`sms:+${waNumber}?&body=${encodeURIComponent(waText)}`}
                   className="block bg-white hover:bg-gray-50 text-gray-800 border-2 border-gray-300 font-bold py-3 rounded-xl transition-all"
                 >
-                  ✉️ או שלח SMS
+                  או שלח SMS
                 </a>
               </div>
             ) : preview ? (
@@ -207,7 +205,7 @@ export default function BookingModal({
         ) : (
           <>
             <div className="text-center pt-4 pb-6 border-b border-gray-100">
-              <h2 className="text-3xl font-bold text-gray-800">{title || 'קביעת תור אונליין 📅'}</h2>
+              <h2 className="text-3xl font-bold text-gray-800">{title || 'קביעת תור אונליין'}</h2>
               {text && <p className="text-gray-500 mt-2">{text}</p>}
             </div>
 

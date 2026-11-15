@@ -148,11 +148,11 @@ export default function CatalogEditor({ catalog, onChange, themeColor = '#2563eb
               style={{ backgroundColor: themeColor }}
               title="לחצו לעריכה"
             >
-              {c.name} {c.items.length === 0 ? '➕ הוסיפו מוצרים' : '✏️'}
+              {c.name} {c.items.length === 0 ? 'הוסיפו מוצרים' : 'עריכה'}
             </button>
           ))}
           <button onClick={startNew} className="bg-white border-2 border-dashed border-gray-300 text-gray-600 hover:border-gray-500 hover:text-gray-900 font-bold px-6 py-3 rounded-full transition-all">
-            ➕ הוסף קטגוריית מוצרים (AI)
+            הוסף קטגוריית מוצרים (AI)
           </button>
         </div>
       </div>
@@ -162,7 +162,7 @@ export default function CatalogEditor({ catalog, onChange, themeColor = '#2563eb
           <div className="bg-white rounded-[2rem] w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
             <div className="bg-gray-50 px-6 py-5 border-b border-gray-100 flex justify-between items-center sticky top-0">
               <h3 className="text-xl font-extrabold text-gray-800">
-                {step === 'name' && 'קטגוריה חדשה 🛍️'}
+                {step === 'name' && 'קטגוריה חדשה'}
                 {step === 'questions' && `כמה שאלות על "${draft.name}"`}
                 {step === 'review' && (isNew ? 'בדקו את המוצרים' : 'עריכת קטגוריה')}
               </h3>
@@ -190,7 +190,7 @@ export default function CatalogEditor({ catalog, onChange, themeColor = '#2563eb
                     </div>
                   ))}
                   <button onClick={generate} disabled={busy} className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 disabled:opacity-60">
-                    {busy ? 'ה-AI יוצר את המוצרים...' : 'צור לי את המוצרים ✨'}
+                    {busy ? 'ה-AI יוצר את המוצרים...' : 'צור לי את המוצרים'}
                   </button>
                 </>
               )}
@@ -203,7 +203,7 @@ export default function CatalogEditor({ catalog, onChange, themeColor = '#2563eb
                   <div className="space-y-4">
                     {draft.items.map((item, i) => (
                       <div key={i} className="border border-gray-200 rounded-2xl p-4 space-y-2 relative">
-                        <button onClick={() => setDraft((d) => ({ ...d, items: d.items.filter((_, idx) => idx !== i) }))} className="absolute top-3 left-3 text-red-500 font-bold" aria-label="הסר מוצר">✖</button>
+                        <button onClick={() => setDraft((d) => ({ ...d, items: d.items.filter((_, idx) => idx !== i) }))} className="absolute top-3 left-3 text-red-500 font-bold" aria-label="הסר מוצר">×</button>
                         <input className={inputCls} placeholder="שם המוצר" value={item.name} onChange={(e) => updateItem(i, 'name', e.target.value)} maxLength={80} />
                         <textarea className={inputCls} rows={2} placeholder="תיאור קצר" value={item.description || ''} onChange={(e) => updateItem(i, 'description', e.target.value)} maxLength={200} />
                         <input className={inputCls} placeholder="מחיר (למשל 79 ₪)" value={item.price || ''} onChange={(e) => updateItem(i, 'price', e.target.value)} maxLength={30} />
@@ -212,7 +212,7 @@ export default function CatalogEditor({ catalog, onChange, themeColor = '#2563eb
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={item.image} alt="" className="w-16 h-16 object-cover rounded-lg border border-gray-200" />
                           ) : (
-                            <div className="w-16 h-16 rounded-lg bg-gray-100 flex items-center justify-center text-2xl text-gray-300" aria-hidden="true">🖼️</div>
+                            <div className="w-16 h-16 rounded-lg bg-gray-100 flex items-center justify-center text-2xl text-gray-300" aria-hidden="true"></div>
                           )}
                           <label className="cursor-pointer text-sm font-bold text-blue-600 hover:underline">
                             {uploadingIndex === i ? 'מעלה...' : item.image ? 'החלף תמונה' : 'הוסף תמונה למוצר'}
@@ -224,7 +224,7 @@ export default function CatalogEditor({ catalog, onChange, themeColor = '#2563eb
                     ))}
                   </div>
                   <button onClick={() => setDraft((d) => ({ ...d, items: [...d.items, { name: '', description: '', price: '' }] }))} className="w-full border-2 border-dashed border-gray-300 text-gray-600 font-bold py-3 rounded-xl hover:border-gray-500">
-                    ➕ הוסף מוצר
+                    הוסף מוצר
                   </button>
                   <div className="flex gap-3">
                     <button onClick={save} className="flex-1 bg-gray-900 text-white font-bold py-3 rounded-xl hover:bg-black">{isNew ? 'הוסף לאתר' : 'שמור'}</button>

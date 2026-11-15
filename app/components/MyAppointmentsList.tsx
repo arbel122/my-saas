@@ -122,7 +122,7 @@ export default function MyAppointmentsList({ siteId, themeColor = '#2563eb' }: {
                   className="block text-center text-white font-bold py-2.5 rounded-xl hover:opacity-90"
                   style={{ backgroundColor: themeColor }}
                 >
-                  ⭐ השאירו ביקורת
+                  השאירו ביקורת
                 </a>
               )}
             </li>

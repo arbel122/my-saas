@@ -53,7 +53,7 @@ export default function InstallAppButton() {
         onClick={install}
         className="bg-white px-4 py-2.5 rounded-full shadow-sm border border-gray-200 hover:bg-gray-50 text-sm font-bold text-gray-700"
       >
-        📲 התקן אפליקציה
+        התקן אפליקציה
       </button>
 
       {showIosHelp && (

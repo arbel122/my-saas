@@ -40,7 +40,7 @@ export default function SiteStats() {
 
   return (
     <section className="mb-12">
-      <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight mb-1">סטטיסטיקות 📈</h2>
+      <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight mb-1">סטטיסטיקות</h2>
       <p className="text-gray-500 text-sm mb-6">מה קורה באתר שלך: כמה נכנסו, כמה פנו, וכמה קבעו תור.</p>
       <div className={`grid grid-cols-2 ${cards.length > 2 ? 'md:grid-cols-4' : 'md:grid-cols-2'} gap-3`}>
         {cards.map(([label, value]) => (

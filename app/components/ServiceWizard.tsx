@@ -81,7 +81,7 @@ export default function ServiceWizard({ businessName, industry, onAdd, onClose }
       <div className="bg-white rounded-[2rem] w-full max-w-xl max-h-[92vh] overflow-y-auto shadow-2xl">
         <div className="bg-gray-50 px-6 py-5 border-b border-gray-100 flex justify-between items-center sticky top-0">
           <h3 className="text-xl font-extrabold text-gray-800">
-            {step === 'name' && 'שירות חדש ✨'}
+            {step === 'name' && 'שירות חדש'}
             {step === 'questions' && `כמה שאלות על "${name}"`}
             {step === 'review' && 'בדקו את השירות'}
           </h3>
@@ -109,7 +109,7 @@ export default function ServiceWizard({ businessName, industry, onAdd, onClose }
                 </div>
               ))}
               <button onClick={generate} disabled={busy} className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 disabled:opacity-60">
-                {busy ? 'ה-AI כותב את השירות...' : 'צור לי את השירות ✨'}
+                {busy ? 'ה-AI כותב את השירות...' : 'צור לי את השירות'}
               </button>
             </>
           )}

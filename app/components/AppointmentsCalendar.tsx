@@ -148,12 +148,12 @@ export default function AppointmentsCalendar({ appointments, sites, staff, onCan
       )}
 
       <div className="flex items-center justify-between">
-        <button onClick={() => setOffset((o) => o - 1)} className="px-4 py-2 rounded-full bg-white border border-gray-200 text-sm font-bold text-gray-700 hover:bg-gray-50">→ שבוע קודם</button>
+        <button onClick={() => setOffset((o) => o - 1)} className="px-4 py-2 rounded-full bg-white border border-gray-200 text-sm font-bold text-gray-700 hover:bg-gray-50">שבוע קודם</button>
         <div className="text-center">
           <p className="font-black text-gray-900">{short(days[0])} - {short(days[6])}</p>
           {offset !== 0 && <button onClick={() => setOffset(0)} className="text-xs font-bold text-blue-600">חזרה לשבוע הנוכחי</button>}
         </div>
-        <button onClick={() => setOffset((o) => o + 1)} className="px-4 py-2 rounded-full bg-white border border-gray-200 text-sm font-bold text-gray-700 hover:bg-gray-50">שבוע הבא ←</button>
+        <button onClick={() => setOffset((o) => o + 1)} className="px-4 py-2 rounded-full bg-white border border-gray-200 text-sm font-bold text-gray-700 hover:bg-gray-50">שבוע הבא</button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-7 gap-2">
@@ -191,7 +191,7 @@ export default function AppointmentsCalendar({ appointments, sites, staff, onCan
         <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" dir="rtl">
           <div className="absolute inset-0 bg-black/50" onClick={() => setSelected(null)} />
           <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-4">
-            <button onClick={() => setSelected(null)} aria-label="סגור" className="absolute top-4 left-4 w-9 h-9 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200">✖</button>
+            <button onClick={() => setSelected(null)} aria-label="סגור" className="absolute top-4 left-4 w-9 h-9 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200">×</button>
             <h3 className="text-xl font-black text-gray-900">{selected.customer_name}</h3>
             <div className="space-y-2 text-sm text-gray-700">
               <p><span className="font-bold">מועד:</span> {formatApptDate(selected.date)}</p>

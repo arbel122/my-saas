@@ -93,7 +93,7 @@ export default function StaffDashboardPage() {
 
       <main className="max-w-3xl mx-auto px-6 py-10 space-y-8">
         <div>
-          <h1 className="text-3xl font-black text-gray-900">היומן שלי 💈</h1>
+          <h1 className="text-3xl font-black text-gray-900">היומן שלי</h1>
           <p className="text-gray-500 mt-1">התורים שלקוחות קבעו אצלך, והשירותים שאתה עושה.</p>
         </div>
 
@@ -153,7 +153,7 @@ export default function StaffDashboardPage() {
                             {dayLabel(a.startsAt) && <span className="ml-2 bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full">{dayLabel(a.startsAt)}</span>}
                             {formatApptDate(a.date)}
                           </p>
-                          <a href={`tel:${a.customerPhone}`} className="text-sm text-blue-600 font-bold">{a.customerPhone} 📞</a>
+                          <a href={`tel:${a.customerPhone}`} className="text-sm text-blue-600 font-bold"><span dir="ltr">{a.customerPhone}</span></a>
                         </div>
                         <ReminderButton
                           appt={{ id: a.id, site_id: m.siteId, customer_name: a.customerName, customer_phone: a.customerPhone, date: a.date }}

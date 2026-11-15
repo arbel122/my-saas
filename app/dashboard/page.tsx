@@ -302,8 +302,8 @@ export default function DashboardPage() {
       {showSubscription && (
         <div className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 relative space-y-5">
-            <button onClick={() => setShowSubscription(false)} aria-label="סגור" className="absolute top-4 left-4 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">✖</button>
-            <h2 className="text-2xl font-extrabold text-gray-900">ניהול מנוי 💳</h2>
+            <button onClick={() => setShowSubscription(false)} aria-label="סגור" className="absolute top-4 left-4 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">×</button>
+            <h2 className="text-2xl font-extrabold text-gray-900">ניהול מנוי</h2>
 
             {subscriptionEnds ? (
               <>
@@ -341,13 +341,13 @@ export default function DashboardPage() {
             <Link href="/" aria-label="Opnyx, דף הבית" className="flex-shrink-0 ml-1 py-2">
               <Logo size={28} tone="light" />
             </Link>
-            <div className="hidden sm:flex w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-md">
+            <div className="hidden sm:flex w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-lg shadow-md">
               {userEmail.charAt(0).toUpperCase()}
             </div>
             <div className="hidden md:block">
               <p className="text-sm font-bold text-gray-800 flex items-center gap-2">
                 {userEmail.split('@')[0]}
-                {isPro && <span className="bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black tracking-widest uppercase">PRO</span>}
+                {isPro && <span className="bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full font-bold">PRO</span>}
               </p>
               <p className="text-xs text-gray-500">ניהול עסק</p>
             </div>
@@ -365,7 +365,7 @@ export default function DashboardPage() {
               aria-label="הגדרות חשבון"
             >
               <span className="hidden sm:inline">הגדרות חשבון</span>
-              <span>⚙️</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg>
             </button>
             
             {showSettings && (
@@ -375,7 +375,7 @@ export default function DashboardPage() {
                   onClick={() => setShowSettings(false)}
                 >
                   <span>סגור חלון</span>
-                  <span>✖</span>
+                  
                 </button>
                 <Link href="/" className="px-4 py-3 text-right hover:bg-gray-50 text-gray-700 border-b transition font-medium flex justify-between items-center">
                   <span>דף הבית</span>
@@ -396,7 +396,7 @@ export default function DashboardPage() {
                   onClick={() => { setShowSettings(false); setShowSubscription(true); }}
                 >
                   <span>ניהול מנוי</span>
-                  <span>💳</span>
+                  
                 </button>
                 <a
                   href={supportWhatsappUrl(isPro ? 'היי, אני מנוי Pro ואשמח לעזרה עם האתר שלי.' : 'היי, אשמח לשמוע פרטים נוספים על חבילת ה-Pro של Opnyx.')}
@@ -405,14 +405,14 @@ export default function DashboardPage() {
                   className="px-4 py-3 text-right hover:bg-green-50 text-green-700 border-b transition font-medium flex justify-between items-center"
                 >
                   <span>תמיכה בוואטסאפ</span>
-                  <span>💬</span>
+                  
                 </a>
                 <button
                   className="px-4 py-3 text-right hover:bg-red-50 text-red-600 transition font-medium flex justify-between items-center"
                   onClick={handleLogout}
                 >
                   <span>התנתקות</span>
-                  <span>🚪</span>
+                  
                 </button>
               </div>
             )}
@@ -429,7 +429,7 @@ export default function DashboardPage() {
 
       <main className="p-6 md:p-12 max-w-7xl mx-auto">
         <header className="mb-12">
-          <h1 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-l from-gray-900 via-gray-700 to-gray-900 mb-3 tracking-tight">
+          <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-3 tracking-tight">
             הדשבורד שלי
           </h1>
           <p className="text-gray-500 text-lg">כאן תוכל לנהל את האתרים שלך ולעקוב אחר התורים של הלקוחות.</p>
@@ -479,7 +479,7 @@ export default function DashboardPage() {
         {/* --- איך נמצאים בגוגל --- */}
         {sites.some((s: any) => s.is_pro) && (
           <section className="mb-12 bg-blue-50 border border-blue-100 rounded-3xl p-6 md:p-8">
-            <h2 className="text-xl md:text-2xl font-black text-gray-900 mb-2">איך הלקוחות ימצאו אתכם בגוגל? 🔎</h2>
+            <h2 className="text-xl md:text-2xl font-black text-gray-900 mb-2">איך הלקוחות ימצאו אתכם בגוגל?</h2>
             <p className="text-gray-600 text-sm mb-4 leading-relaxed">
               כשמחפשים &quot;קצביה בירושלים&quot;, גוגל מציג קודם את <strong>המפה והעסקים עם פרופיל</strong>, ואחר כך אתרים. האתר שלכם מוכן לגוגל, ופרופיל חינמי יעזור לו מאוד:
             </p>
@@ -502,7 +502,7 @@ export default function DashboardPage() {
         <section className="mb-16">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">יומן תורים 📅</h2>
+              <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">יומן תורים</h2>
               <p className="text-gray-500 text-sm mt-1">כל הלקוחות שקבעו תורים אצל העסקים שלך</p>
             </div>
             <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-full p-1">
@@ -545,7 +545,7 @@ export default function DashboardPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-right border-collapse">
                   <thead>
-                    <tr className="bg-gray-50 border-b border-gray-100 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    <tr className="bg-gray-50 border-b border-gray-100 text-sm font-bold text-gray-500">
                       <th className="py-4 px-6">שם הלקוח</th>
                       <th className="py-4 px-6">טלפון נייד</th>
                       <th className="py-4 px-6">מועד התור והשירות</th>
@@ -562,7 +562,7 @@ export default function DashboardPage() {
                           <td className="py-4 px-6 font-bold text-gray-900">{appt.customer_name}</td>
                           <td className="py-4 px-6">
                             <a href={`tel:${appt.customer_phone}`} className="text-blue-600 hover:underline font-bold">
-                              {appt.customer_phone} 📞
+                              <span dir="ltr">{appt.customer_phone}</span>
                             </a>
                           </td>
                           <td className="py-4 px-6">
@@ -595,7 +595,7 @@ export default function DashboardPage() {
           <section className="mb-16">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">ביקורות ⭐</h2>
+                <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">ביקורות</h2>
                 <p className="text-gray-500 text-sm mt-1">אפשר להסתיר ביקורת מזויפת או פוגענית. ביקורת מוסתרת לא מוצגת בכלל באתר.</p>
               </div>
               <span className="bg-amber-50 text-amber-700 px-4 py-1.5 rounded-full font-bold text-sm border border-amber-100">
@@ -640,9 +640,6 @@ export default function DashboardPage() {
 
         {sites.length === 0 ? (
           <div className="bg-white/60 backdrop-blur-lg rounded-[2rem] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-20 text-center max-w-3xl mx-auto transition-all">
-            <div className="w-24 h-24 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <span className="text-4xl">✨</span>
-            </div>
             <h2 className="text-3xl font-bold text-gray-800 mb-4 tracking-tight">הקנבס שלך ריק</h2>
             <p className="text-gray-500 mb-10 text-lg max-w-md mx-auto leading-relaxed">
               הגיע הזמן להפוך את הרעיון שלך למציאות. תן לבינה המלאכותית שלנו לבנות עבורך אתר מושלם תוך פחות מדקה.
@@ -652,7 +649,6 @@ export default function DashboardPage() {
               className="inline-flex items-center gap-2 bg-blue-600 text-white px-10 py-4 rounded-full font-bold text-lg shadow-xl shadow-blue-600/20 hover:bg-blue-700 transition-all hover:-translate-y-1"
             >
               התחל פרויקט חדש
-              <span className="text-xl">→</span>
             </button>
           </div>
         ) : (
@@ -707,7 +703,6 @@ export default function DashboardPage() {
                     
                     {isPro ? (
                       <div className="flex items-center gap-1.5 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold shadow-sm">
-                        <span className="text-sm">👁️</span>
                         {site.views || 0} צפיות
                       </div>
                     ) : (
@@ -719,7 +714,6 @@ export default function DashboardPage() {
                         className="flex items-center gap-1.5 bg-gray-100 text-gray-500 px-3 py-1 rounded-full text-xs font-bold shadow-sm cursor-pointer hover:bg-gray-200 transition-colors"
                         title="שדרג ל-Pro כדי לראות סטטיסטיקות"
                       >
-                        <span className="text-sm">🔒</span>
                         סטטיסטיקות ב-Pro
                       </div>
                     )}
@@ -761,14 +755,15 @@ export default function DashboardPage() {
                       className="px-4 flex justify-center items-center bg-white border border-gray-100 text-gray-700 rounded-xl hover:bg-blue-50 hover:text-blue-700 transition-all text-sm font-bold shadow-sm"
                       title="ניהול צוות"
                     >
-                      👥 צוות
+                      צוות
                     </button>
                     <button 
                       onClick={() => handleDelete(site.id)}
                       className="w-14 flex justify-center items-center bg-white border border-gray-100 text-gray-400 rounded-xl hover:bg-red-50 hover:text-red-500 hover:border-red-100 transition-all text-lg shadow-sm"
                       title="מחיקת פרויקט"
+                      aria-label="מחיקת פרויקט"
                     >
-                      🗑️
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
                     </button>
                   </div>
                 </div>
