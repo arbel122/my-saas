@@ -6,6 +6,7 @@ import { uploadSiteAssetWithError } from '@/app/utils/upload';
 import { ClockIcon, ImageIcon, PinIcon } from '@/app/components/SiteIcons';
 import { FONT_OPTIONS, STYLE_OPTIONS, SITE_BODY_FONT, detectPreset, siteLook, tintColor } from '@/app/utils/site-theme';
 import GallerySection from '@/app/components/GallerySection';
+import TagInput from '@/app/components/TagInput';
 import '@/app/site.css';
 import { supabase } from '@/app/utils/supabase';
 import { getAuthHeader } from '@/app/utils/auth-client';
@@ -1215,32 +1216,24 @@ export default function CreatePage() {
           </div>
 
           {(formData.needsBooking === 'yes' || formData.sellsProducts !== 'yes') && (
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-1.5">שירותים עיקריים (מופרדים בפסיקים)</label>
-              <input
-                type="text"
-                name="services"
-                placeholder="לדוגמה: תספורת גברים, עיצוב זקן, צביעת שיער"
-                value={formData.services}
-                onChange={handleChange}
-                className="w-full p-4 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 outline-none focus:border-blue-500 focus:bg-white transition-all font-medium text-sm"
-              />
-            </div>
+            <TagInput
+              label="שירותים עיקריים"
+              placeholder="לדוגמה: תספורת גברים"
+              hint="כתבו שירות ולחצו Enter (או פסיק), ואז את הבא. כל תגית היא שירות נפרד עם מחיר משלו."
+              value={formData.services}
+              onChange={(services) => setFormData((prev) => ({ ...prev, services }))}
+              max={8}
+            />
           )}
 
           {formData.sellsProducts === 'yes' && (
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-1.5">אילו קטגוריות מוצרים אתם מוכרים? (מופרדות בפסיקים)</label>
-              <input
-                type="text"
-                name="productCategories"
-                placeholder="לדוגמה: מטענים ניידים, כיסויים, אוזניות"
-                value={formData.productCategories}
-                onChange={handleChange}
-                className="w-full p-4 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 outline-none focus:border-blue-500 focus:bg-white transition-all font-medium text-sm"
-              />
-              <p className="text-xs text-gray-500 mt-1.5">אחרי יצירת האתר, ה-AI ישאל כמה שאלות על כל קטגוריה ויבנה את רשימת המוצרים.</p>
-            </div>
+            <TagInput
+              label="אילו קטגוריות מוצרים אתם מוכרים?"
+              placeholder="לדוגמה: שמפואים"
+              hint="כתבו קטגוריה ולחצו Enter (או פסיק). אחרי יצירת האתר, ה-AI ישאל כמה שאלות על כל קטגוריה ויבנה את רשימת המוצרים."
+              value={formData.productCategories}
+              onChange={(productCategories) => setFormData((prev) => ({ ...prev, productCategories }))}
+            />
           )}
 
           <div>
