@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     if (!user) {
       return NextResponse.json({ error: 'יש להתחבר כדי להעלות תמונה.', needsLogin: true }, { status: 401 });
     }
-    if (isRateLimited(`upload:${user.id}`, 40, 60 * 60 * 1000)) {
+    if (await isRateLimited(`upload:${user.id}`, 40, 60 * 60 * 1000)) {
       return NextResponse.json({ error: 'יותר מדי העלאות. נסו שוב מאוחר יותר.' }, { status: 429 });
     }
 

@@ -8,7 +8,7 @@ import { denyIfNotOwner } from '@/app/utils/appointment-access';
 // ביקורת אחת לכל תור, רק למי שמחזיק במזהה האקראי של התור.
 export async function POST(req: Request) {
   try {
-    if (isRateLimited(`review:${getClientIp(req)}`, 10, 60 * 60 * 1000)) {
+    if (await isRateLimited(`review:${getClientIp(req)}`, 10, 60 * 60 * 1000)) {
       return NextResponse.json({ error: 'יותר מדי ניסיונות' }, { status: 429 });
     }
 

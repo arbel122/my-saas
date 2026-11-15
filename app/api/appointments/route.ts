@@ -22,7 +22,7 @@ type ServiceItem = { name?: string; duration?: string };
 // ואילוץ במסד מונע חפיפה עם תור אחר גם אם שתי בקשות הגיעו באותו רגע.
 export async function POST(req: Request) {
   try {
-    if (isRateLimited(`book:${getClientIp(req)}`, 10, 60 * 60 * 1000)) {
+    if (await isRateLimited(`book:${getClientIp(req)}`, 10, 60 * 60 * 1000)) {
       return NextResponse.json({ error: 'יותר מדי ניסיונות. נסו שוב מאוחר יותר.' }, { status: 429 });
     }
 

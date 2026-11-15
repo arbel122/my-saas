@@ -8,7 +8,7 @@ import { getActiveStaff, getStaffCatalogs } from '@/app/utils/staff';
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID_RE.test(id)) return NextResponse.json({ staff: [] });
-  if (isRateLimited(`staff-list:${getClientIp(req)}`, 200, 60 * 60 * 1000)) {
+  if (await isRateLimited(`staff-list:${getClientIp(req)}`, 200, 60 * 60 * 1000)) {
     return NextResponse.json({ staff: [] }, { status: 429 });
   }
 

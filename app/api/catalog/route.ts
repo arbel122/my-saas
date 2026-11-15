@@ -46,7 +46,7 @@ export async function POST(req: Request) {
     if (!user) {
       return NextResponse.json({ error: 'יש להתחבר כדי להשתמש בעורך.', needsLogin: true }, { status: 401 });
     }
-    if (isRateLimited(`catalog:${user.id}`, 20, 60 * 60 * 1000)) {
+    if (await isRateLimited(`catalog:${user.id}`, 20, 60 * 60 * 1000)) {
       return NextResponse.json({ error: 'יותר מדי בקשות. נסו שוב מאוחר יותר.' }, { status: 429 });
     }
 

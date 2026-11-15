@@ -8,7 +8,7 @@ import { getClientIp, isRateLimited } from '@/app/utils/rate-limit';
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID_RE.test(id)) return new NextResponse(null, { status: 404 });
-  if (isRateLimited(`event:${getClientIp(req)}:${id}`, 10, 10 * 60 * 1000)) return new NextResponse(null, { status: 204 });
+  if (await isRateLimited(`event:${getClientIp(req)}:${id}`, 10, 10 * 60 * 1000)) return new NextResponse(null, { status: 204 });
 
   const body = await req.json().catch(() => null);
   const type = body?.type === 'whatsapp' || body?.type === 'phone' ? body.type : null;

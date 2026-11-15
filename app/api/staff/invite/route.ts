@@ -14,7 +14,7 @@ async function findInvite(token: string) {
 
 // פרטי ההזמנה (בלי להתחבר): לאיזה עסק מזמינים ומה שמך שם.
 export async function GET(req: Request) {
-  if (isRateLimited(`invite-get:${getClientIp(req)}`, 60, 60 * 60 * 1000)) {
+  if (await isRateLimited(`invite-get:${getClientIp(req)}`, 60, 60 * 60 * 1000)) {
     return NextResponse.json({ error: 'יותר מדי בקשות' }, { status: 429 });
   }
   const invite = await findInvite(new URL(req.url).searchParams.get('token') ?? '');
@@ -26,7 +26,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const user = await getUserFromRequest(req);
   if (!user) return NextResponse.json({ error: 'יש להתחבר כדי לאשר את ההזמנה.', needsLogin: true }, { status: 401 });
-  if (isRateLimited(`invite-claim:${user.id}`, 20, 60 * 60 * 1000)) {
+  if (await isRateLimited(`invite-claim:${user.id}`, 20, 60 * 60 * 1000)) {
     return NextResponse.json({ error: 'יותר מדי בקשות' }, { status: 429 });
   }
 

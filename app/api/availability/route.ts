@@ -9,7 +9,7 @@ type ServiceItem = { name?: string; duration?: string };
 
 // שעות פנויות ביום נתון לשירות נתון, לפי שעות הפעילות, החריגות והתורים הקיימים.
 export async function GET(req: Request) {
-  if (isRateLimited(`avail:${getClientIp(req)}`, 300, 60 * 60 * 1000)) {
+  if (await isRateLimited(`avail:${getClientIp(req)}`, 300, 60 * 60 * 1000)) {
     return NextResponse.json({ error: 'יותר מדי בקשות' }, { status: 429 });
   }
 

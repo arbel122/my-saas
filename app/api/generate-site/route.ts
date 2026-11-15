@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     const { businessDescription, action, services: ownerServices } = body ?? {};
     const suggesting = action === "suggest_services";
 
-    if (isRateLimited(`${suggesting ? "suggest" : "generate"}:${user.id}`, suggesting ? 12 : RATE_LIMIT, RATE_WINDOW_MS)) {
+    if (await isRateLimited(`${suggesting ? "suggest" : "generate"}:${user.id}`, suggesting ? 12 : RATE_LIMIT, RATE_WINDOW_MS)) {
       return NextResponse.json(
         { error: "יותר מדי ניסיונות. נסה שוב בעוד כמה דקות." },
         { status: 429 }

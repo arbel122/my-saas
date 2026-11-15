@@ -9,7 +9,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!UUID_RE.test(id)) {
     return new NextResponse(null, { status: 404 });
   }
-  if (isRateLimited(`view:${getClientIp(req)}:${id}`, 3, 10 * 60 * 1000)) {
+  if (await isRateLimited(`view:${getClientIp(req)}:${id}`, 3, 10 * 60 * 1000)) {
     return new NextResponse(null, { status: 204 });
   }
 

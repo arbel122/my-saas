@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!UUID_RE.test(id)) {
     return NextResponse.json({ reviews: [] });
   }
-  if (isRateLimited(`reviews-list:${getClientIp(req)}`, 120, 60 * 60 * 1000)) {
+  if (await isRateLimited(`reviews-list:${getClientIp(req)}`, 120, 60 * 60 * 1000)) {
     return NextResponse.json({ reviews: [] }, { status: 429 });
   }
 

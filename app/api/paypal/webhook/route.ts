@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getSubscription, isGenuineSubscription, verifyWebhookSignature } from '@/app/utils/paypal';
 import { isStillPaid, periodEnd, setProStatus } from '@/app/utils/pro';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
+import { getClientIp } from '@/app/utils/rate-limit';
+import { logSecurityEvent } from '@/app/utils/security-log';
 
 const ACTIVATING_EVENTS = ['BILLING.SUBSCRIPTION.ACTIVATED', 'BILLING.SUBSCRIPTION.RE-ACTIVATED'];
 const CANCELLED_EVENT = 'BILLING.SUBSCRIPTION.CANCELLED';
@@ -12,6 +14,7 @@ export async function POST(req: Request) {
     const event = JSON.parse(await req.text());
 
     if (!(await verifyWebhookSignature(req.headers, event))) {
+      await logSecurityEvent({ type: 'paypal_bad_signature', ip: getClientIp(req), detail: String(event?.event_type ?? '') });
       return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
     }
 

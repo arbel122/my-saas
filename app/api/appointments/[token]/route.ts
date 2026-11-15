@@ -22,7 +22,7 @@ export async function GET(req: Request, { params }: Ctx) {
   if (!UUID_RE.test(token)) {
     return NextResponse.json({ error: 'התור לא נמצא' }, { status: 404 });
   }
-  if (isRateLimited(`appt-get:${getClientIp(req)}`, 60, 60 * 60 * 1000)) {
+  if (await isRateLimited(`appt-get:${getClientIp(req)}`, 60, 60 * 60 * 1000)) {
     return NextResponse.json({ error: 'יותר מדי ניסיונות' }, { status: 429 });
   }
 
@@ -58,7 +58,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
   if (!UUID_RE.test(token)) {
     return NextResponse.json({ error: 'התור לא נמצא' }, { status: 404 });
   }
-  if (isRateLimited(`appt-del:${getClientIp(req)}`, 20, 60 * 60 * 1000)) {
+  if (await isRateLimited(`appt-del:${getClientIp(req)}`, 20, 60 * 60 * 1000)) {
     return NextResponse.json({ error: 'יותר מדי ניסיונות' }, { status: 429 });
   }
 
