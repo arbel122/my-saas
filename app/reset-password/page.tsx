@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../utils/supabase';
 import { PASSWORD_RULE_TEXT, passwordProblem } from '../utils/password';
+import { accountTypeOf, homeFor } from '../utils/account-type';
 import AuthShell from '../components/AuthShell';
 import PasswordField from '../components/PasswordField';
 
@@ -53,7 +54,8 @@ export default function ResetPasswordPage() {
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
-      router.push('/dashboard');
+      const { data: { user } } = await supabase.auth.getUser();
+      router.push(homeFor(accountTypeOf(user)));
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'לא הצלחנו להחליף את הסיסמה. נסו שוב.');
     } finally {

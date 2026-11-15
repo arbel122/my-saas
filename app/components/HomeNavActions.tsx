@@ -4,15 +4,18 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/app/utils/supabase';
 import { getAuthHeader } from '@/app/utils/auth-client';
+import { accountTypeOf, isCustomer, isOwner, type AccountType } from '@/app/utils/account-type';
 
-// כפתורי הניווט בדף הבית: משתמש שמחובר רואה כפתור לדשבורד, אורח רואה הרשמה והתחברות.
+// כפתורי הניווט בדף הבית: משתמש שמחובר רואה כפתור לפי סוג החשבון שלו (לקוח, בעל עסק או שניהם), אורח רואה הרשמה והתחברות.
 export default function HomeNavActions() {
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [isStaff, setIsStaff] = useState(false);
+  const [type, setType] = useState<AccountType>('both');
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       setLoggedIn(!!data.session);
+      setType(accountTypeOf(data.session?.user));
       // מטפל בצוות של עסק רואה גם קישור ליומן שלו
       if (data.session) {
         try {
@@ -32,23 +35,30 @@ export default function HomeNavActions() {
   if (loggedIn) {
     return (
       <div className="home-nav-actions">
-        <Link
-          href="/my-appointments"
-          className="home-nav-link"
-        >
-          התורים שלי
+        <Link href="/account" className="home-nav-link home-nav-link--hide">
+          הגדרות חשבון
         </Link>
         {isStaff && (
-          <Link href="/staff" className="home-nav-link">
+          <Link href="/staff" className="home-nav-link home-nav-link--hide">
             היומן שלי כמטפל
           </Link>
         )}
-        <Link
-          href="/dashboard"
-          className="home-btn"
-        >
-          לדשבורד שלי
-        </Link>
+        {isCustomer(type) && (
+          <Link
+            href="/my-appointments"
+            className={isOwner(type) ? 'home-nav-link' : 'home-btn'}
+          >
+            התורים שלי
+          </Link>
+        )}
+        {isOwner(type) && (
+          <Link
+            href="/dashboard"
+            className="home-btn"
+          >
+            לדשבורד שלי
+          </Link>
+        )}
       </div>
     );
   }

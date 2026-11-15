@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation';
 import AuthShell, { MailIcon } from '../components/AuthShell';
 import PasswordField from '../components/PasswordField';
 import ForgotPassword from '../components/ForgotPassword';
+import AccountTypePicker from '../components/AccountTypePicker';
 import { PASSWORD_RULE_TEXT, passwordProblem } from '../utils/password';
+import { accountTypeOf, homeFor, type AccountType } from '../utils/account-type';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -17,12 +19,14 @@ export default function LoginPage() {
   const [notice, setNotice] = useState('');
   const [pending, setPending] = useState<{ email: string; password: string } | null>(null);
   const [forgot, setForgot] = useState(false);
+  const [accountType, setAccountType] = useState<AccountType | null>(null);
   const router = useRouter();
 
-  // חזרה לדף שממנו הגיעו (רק נתיב פנימי באתר, למניעת הפניה לאתר זר)
-  const goNext = () => {
+  // חזרה לדף שממנו הגיעו (רק נתיב פנימי באתר, למניעת הפניה לאתר זר).
+  // בלי כתובת כזו: לקוח מגיע ל"התורים שלי", ובעל עסק לדשבורד.
+  const goNext = (user?: { user_metadata?: Record<string, unknown> | null } | null) => {
     const next = new URLSearchParams(window.location.search).get('next');
-    router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard');
+    router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : homeFor(accountTypeOf(user)));
   };
 
   // אחרי הרשמה: מחכים לאימות המייל, גם אם הקישור נפתח בדפדפן או במשתמש אחר, ואז מתחברים לבד
@@ -34,10 +38,10 @@ export default function LoginPage() {
     const check = async () => {
       if (done || Date.now() - last < 4000) return;
       last = Date.now();
-      const { error } = await supabase.auth.signInWithPassword(pending);
+      const { data, error } = await supabase.auth.signInWithPassword(pending);
       if (!error) {
         done = true;
-        goNext();
+        goNext(data.user);
       } else if (Date.now() - started > 15 * 60 * 1000) {
         done = true;
         setPending(null);
@@ -62,10 +66,13 @@ export default function LoginPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('mode') === 'signup') setIsLogin(false);
+    // מי שהגיע כדי לקבוע תור באתר של עסק (או לראות את התורים שלו) הוא כנראה לקוח: מסמנים לו מראש, והוא יכול לשנות
+    const next = params.get('next') || '';
+    if (/^\/(b|site|demo|my-appointments)(\/|$)/.test(next)) setAccountType('customer');
     if (params.get('confirmed') === '1') {
       // חזרה מקישור האימות במייל: אם נפתחה התחברות מהקישור נכנסים ישר, אחרת מבקשים להתחבר
       supabase.auth.getSession().then(({ data }) => {
-        if (data.session) router.push('/dashboard');
+        if (data.session) router.push(homeFor(accountTypeOf(data.session.user)));
         else setNotice('האימייל אומת בהצלחה. עכשיו אפשר להתחבר.');
       });
     }
@@ -78,21 +85,25 @@ export default function LoginPage() {
 
     try {
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password,
         });
         if (error) throw error;
 
-        goNext();
+        goNext(data.user);
       } else {
+        if (!accountType) throw new Error('נא לבחור אם אתם לקוחות, בעלי עסק או שניהם.');
         const problem = passwordProblem(password);
         if (problem) throw new Error(problem);
 
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/login?confirmed=1` },
+          options: {
+            emailRedirectTo: `${window.location.origin}/login?confirmed=1`,
+            data: { account_type: accountType },
+          },
         });
         if (error) throw error;
 
@@ -137,13 +148,15 @@ export default function LoginPage() {
     <AuthShell>
       <h1>{isLogin ? 'ברוכים השבים' : 'פותחים חשבון חינם'}</h1>
       <p className="auth-sub">
-        {isLogin ? 'התחברו כדי לנהל את האתר, התורים והביקורות.' : 'אפשר ליצור ולערוך את האתר בלי לשלם. תשלום רק בפרסום.'}
+        {isLogin ? 'התחברו כדי לנהל את האתר, התורים והביקורות.' : 'בחרו מי אתם, ואפשר לשנות את זה אחר כך בהגדרות החשבון.'}
       </p>
 
       {notice && <div role="status" className="ui-alert ui-alert--good">{notice}</div>}
       {error && <div role="alert" className="ui-alert ui-alert--error">{error}</div>}
 
       <form onSubmit={handleAuth}>
+        {!isLogin && <AccountTypePicker value={accountType} onChange={setAccountType} />}
+
         <div className="ui-field">
           <label htmlFor="login-email" className="ui-label">כתובת אימייל</label>
           <input

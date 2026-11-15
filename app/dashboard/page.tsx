@@ -11,6 +11,7 @@ import AppointmentsCalendar from '../components/AppointmentsCalendar';
 import SiteStats from '../components/SiteStats';
 import StaffManager, { type StaffMember } from '../components/StaffManager';
 import { getAuthHeader } from '../utils/auth-client';
+import { accountTypeOf } from '../utils/account-type';
 import { dayLabel, formatApptDate } from '../utils/reminders';
 import { useRouter } from 'next/navigation';
 
@@ -42,6 +43,7 @@ export default function DashboardPage() {
   };
   const [reviews, setReviews] = useState<ManagedReview[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [customerOnly, setCustomerOnly] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -83,6 +85,11 @@ export default function DashboardPage() {
       }
 
       setUserEmail(user.email || 'User');
+      // חשבון לקוח בלבד: אין לו דשבורד של עסק (אפשר להוסיף את זה בלחיצה)
+      if (accountTypeOf(user) === 'customer') {
+        setCustomerOnly(true);
+        return;
+      }
       const { data: proRow } = await supabase
         .from('pro_users')
         .select('is_active, ends_at')
@@ -247,6 +254,37 @@ export default function DashboardPage() {
     window.open(`https://wa.me/?text=${encodeURIComponent(`${name}: ${siteLink(site)}`)}`, '_blank', 'noopener,noreferrer');
   };
 
+  const becomeBoth = async () => {
+    const { error } = await supabase.auth.updateUser({ data: { account_type: 'both' } });
+    if (error) {
+      alert('שגיאה בעדכון החשבון. נסו שוב.');
+      return;
+    }
+    setCustomerOnly(false);
+    setLoading(true);
+    fetchSitesAndAppointments();
+  };
+
+  if (!loading && customerOnly) {
+    return (
+      <div dir="rtl" className="min-h-screen flex items-center justify-center bg-[#fafafa] font-sans p-6">
+        <div className="bg-white rounded-3xl shadow-xl border border-gray-100 max-w-md w-full p-8 space-y-4 text-center">
+          <h1 className="text-2xl font-black text-gray-900">זה חשבון לקוח</h1>
+          <p className="text-gray-600">הדשבורד מיועד לבעלי עסקים. אם יש לכם גם עסק, אפשר להוסיף את זה לחשבון, והחשבון ימשיך לעבוד גם ללקוחות.</p>
+          <Link href="/my-appointments" className="block w-full bg-gray-900 text-white font-bold py-3 rounded-xl hover:bg-black">
+            לתורים שלי
+          </Link>
+          <button onClick={becomeBoth} className="block w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700">
+            אני גם בעל עסק
+          </button>
+          <button onClick={handleLogout} className="text-sm font-bold text-gray-500 underline py-2">
+            התנתקות
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#fafafa] font-sans">
@@ -344,6 +382,9 @@ export default function DashboardPage() {
                 </Link>
                 <Link href="/my-appointments" className="px-4 py-3 text-right hover:bg-gray-50 text-gray-700 border-b transition font-medium flex justify-between items-center">
                   <span>התורים שלי כלקוח</span>
+                </Link>
+                <Link href="/account" className="px-4 py-3 text-right hover:bg-gray-50 text-gray-700 border-b transition font-medium flex justify-between items-center">
+                  <span>סוג החשבון</span>
                 </Link>
                 {!isPro && (
                   <Link href="/pricing" className="px-4 py-3 text-right hover:bg-gray-50 text-gray-700 border-b transition font-medium flex justify-between items-center">
