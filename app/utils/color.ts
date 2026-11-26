@@ -15,6 +15,17 @@ function luminance([r, g, b]: [number, number, number]) {
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
 }
 
+// צבע המותג כטקסט על הרקע הכהה (למשל מחירים): אם הוא כהה מדי לקריאה, מבהירים אותו לכיוון לבן
+// עד ניגודיות 4.5 לפחות מול הרקע הכהה (#14110f).
+export function accentOnDark(hex: string | undefined, fallback = '#c9a66b'): string {
+  let rgb = parseHex(hex || '') ?? parseHex(fallback)!;
+  const bgL = luminance([20, 17, 15]);
+  for (let i = 0; i < 40 && (luminance(rgb) + 0.05) / (bgL + 0.05) < 4.5; i++) {
+    rgb = [rgb[0] + Math.ceil((255 - rgb[0]) * 0.12), rgb[1] + Math.ceil((255 - rgb[1]) * 0.12), rgb[2] + Math.ceil((255 - rgb[2]) * 0.12)];
+  }
+  return '#' + rgb.map((c) => Math.min(255, c).toString(16).padStart(2, '0')).join('');
+}
+
 export function accessibleColor(hex: string | undefined, fallback = '#2563eb'): string {
   let rgb = parseHex(hex || '') ?? parseHex(fallback)!;
   // יחס ניגודיות מול לבן: 1.05 / (L + 0.05)

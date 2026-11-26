@@ -4,7 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { uploadSiteAssetWithError } from '@/app/utils/upload';
 import { ClockIcon, ImageIcon, PinIcon } from '@/app/components/SiteIcons';
-import { FONT_OPTIONS, STYLE_OPTIONS, SITE_BODY_FONT, detectPreset, siteLook, tintColor } from '@/app/utils/site-theme';
+import { FONT_OPTIONS, STYLE_OPTIONS, SITE_BODY_FONT, detectPreset, heroLayoutOf, sectionTint, siteLook, siteModeOf } from '@/app/utils/site-theme';
+import { accentOnDark } from '@/app/utils/color';
 import GallerySection from '@/app/components/GallerySection';
 import '@/app/site.css';
 import { supabase } from '@/app/utils/supabase';
@@ -86,7 +87,7 @@ export default function CreatePage() {
 
   const themeColors = [
     '#2563eb', '#16a34a', '#dc2626', '#ca8a04',
-    '#9333ea', '#0f766e', '#ea580c', '#111827'
+    '#9333ea', '#0f766e', '#ea580c', '#111827', '#b08d57'
   ];
 
   useEffect(() => {
@@ -495,11 +496,14 @@ export default function CreatePage() {
   if (siteData) {
     // מראה האתר לפי תחום העסק: אותו מראה שהלקוחות יראו (utils/site-theme.ts)
     const look = siteLook(siteData);
-    const tint = tintColor(siteData.themeColor, look.tint);
+    const mode = siteModeOf(siteData);
+    const fullHero = heroLayoutOf(siteData) === 'full';
+    const tint = sectionTint(siteData.themeColor, look.tint, mode);
+    const accentText = mode === 'dark' ? accentOnDark(siteData.themeColor) : siteData.themeColor;
     const centered = look.heroAlign === 'center';
 
     return (
-      <div dir="rtl" className={`site-scope min-h-screen ${SITE_BODY_FONT} bg-slate-50 relative pb-32 selection:bg-blue-100 selection:text-blue-900`}>
+      <div dir="rtl" data-site-mode={mode} data-hero={fullHero ? 'full' : 'card'} className={`site-scope min-h-screen ${SITE_BODY_FONT} bg-slate-50 relative pb-32 selection:bg-blue-100 selection:text-blue-900`}>
 
         {/* === באנר מבצע עליון === */}
         {siteData.saleBannerActive && (
@@ -801,6 +805,37 @@ export default function CreatePage() {
               </div>
 
               <fieldset>
+                <legend className="font-bold text-gray-900 mb-3">מראה</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {([['light', 'בהיר', 'רקע לבן ונקי'], ['dark', 'כהה ויוקרתי', 'רקע כהה, מתאים לצבע זהב']] as const).map(([id, label, hint]) => {
+                    const on = (siteData.siteMode === 'dark' ? 'dark' : 'light') === id;
+                    return (
+                      <button key={id} type="button" aria-pressed={on} onClick={() => updateField('siteMode', id)} className={`text-right p-3 rounded-xl border-2 ${on ? 'border-gray-900 bg-gray-50' : 'border-gray-200 hover:border-gray-400'}`}>
+                        <span className={`block h-8 rounded-lg mb-2 border ${id === 'dark' ? 'bg-[#14110f] border-[#14110f]' : 'bg-white border-gray-200'}`} aria-hidden="true" />
+                        <span className="block font-bold text-gray-900">{label}</span>
+                        <span className="block text-xs text-gray-500 mt-0.5">{hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend className="font-bold text-gray-900 mb-3">פתיחת האתר</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {([['card', 'תמונה במסגרת', 'תמונה עם פינות, מתחת לתפריט'], ['full', 'תמונה על כל המסך', 'גדולה ודרמטית, התפריט עליה']] as const).map(([id, label, hint]) => {
+                    const on = (siteData.heroLayout === 'full' ? 'full' : 'card') === id;
+                    return (
+                      <button key={id} type="button" aria-pressed={on} onClick={() => updateField('heroLayout', id)} className={`text-right p-3 rounded-xl border-2 ${on ? 'border-gray-900 bg-gray-50' : 'border-gray-200 hover:border-gray-400'}`}>
+                        <span className="block font-bold text-gray-900">{label}</span>
+                        <span className="block text-xs text-gray-500 mt-0.5">{hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset>
                 <legend className="font-bold text-gray-900 mb-1">סגנון</legend>
                 <p className="text-sm text-gray-500 mb-3">משנה פינות, יישור וגוון הרקע. ברירת המחדל נבחרת לפי סוג העסק.</p>
                 <div className="grid grid-cols-2 gap-2">
@@ -874,8 +909,8 @@ export default function CreatePage() {
         </div>
 
         {/* === Hero Section === */}
-        <div className="pt-8 pb-12 px-4 max-w-7xl mx-auto">
-          <div className={`relative w-full h-[420px] md:h-[560px] overflow-hidden border border-gray-200/50 bg-gray-900 flex flex-col justify-end ${look.hero}`}>
+        <div className={fullHero ? 'pb-12' : 'pt-8 pb-12 px-4 max-w-7xl mx-auto'}>
+          <div className={`relative w-full overflow-hidden bg-gray-900 flex flex-col justify-end ${fullHero ? 'h-[80svh] min-h-[520px] max-h-[880px]' : `h-[420px] md:h-[560px] border border-gray-200/50 ${look.hero}`}`}>
             <img src={siteData.generatedImageUrl || `https://image.pollinations.ai/prompt/${siteData.imageKeywords || 'modern business'}?width=1920&height=1080&nologo=true`} alt="תמונת רקע לעסק" className="absolute inset-0 w-full h-full object-cover" />
             <div className={`absolute inset-0 ${centered ? 'bg-gradient-to-t from-black/75 via-black/25 to-black/5' : 'bg-gradient-to-l from-black/75 via-black/40 to-black/10'}`} />
             {isEditing && (
@@ -885,8 +920,8 @@ export default function CreatePage() {
                 <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={uploadingKey !== null} onChange={(e) => { uploadImageTo('hero', e.target.files?.[0], (url) => updateField('generatedImageUrl', url)); e.target.value = ''; }} />
               </label>
             )}
-            <div className={`relative z-10 w-full max-w-3xl p-6 md:p-12 flex flex-col ${centered ? 'items-center text-center mx-auto' : 'items-start text-right'}`}>
-              <h1 contentEditable={isEditing} suppressContentEditableWarning={true} className={`${look.heading} !text-4xl md:!text-6xl text-white w-full bg-transparent ${centered ? 'text-center' : 'text-right'} outline-none p-2 transition-all hover:bg-black/30 focus:bg-black/50 cursor-text break-words leading-[1.1]`} onBlur={(e) => updateField('heroTitle', e.currentTarget.textContent || '')}>{siteData.heroTitle}</h1>
+            <div className={`relative z-10 w-full flex flex-col ${fullHero ? 'max-w-6xl mx-auto px-5 md:px-10 pb-16 md:pb-24' : 'max-w-3xl p-6 md:p-12'} ${centered ? 'items-center text-center mx-auto' : 'items-start text-right'}`}>
+              <h1 contentEditable={isEditing} suppressContentEditableWarning={true} className={`${look.heading} ${fullHero ? '!text-5xl md:!text-7xl' : '!text-4xl md:!text-6xl'} text-white w-full bg-transparent ${centered ? 'text-center' : 'text-right'} outline-none p-2 transition-all hover:bg-black/30 focus:bg-black/50 cursor-text break-words leading-[1.1]`} onBlur={(e) => updateField('heroTitle', e.currentTarget.textContent || '')}>{siteData.heroTitle}</h1>
               <textarea className={`text-lg md:text-xl mt-3 w-full max-w-xl text-white/90 bg-transparent ${centered ? 'text-center' : 'text-right'} outline-none rounded-xl p-3 transition-all resize-none leading-relaxed hover:bg-black/30 focus:bg-black/50 cursor-text`} value={siteData.heroSubtitle} onChange={(e) => updateField('heroSubtitle', e.target.value)} rows={2} />
             </div>
           </div>
@@ -1011,7 +1046,7 @@ export default function CreatePage() {
                         ) : (
                           <input
                             className="w-28 md:w-32 shrink-0 bg-transparent outline-none rounded-lg p-1 text-xl md:text-2xl font-extrabold text-left hover:bg-gray-50 focus:bg-gray-50 cursor-text transition-colors"
-                            style={{ color: siteData.themeColor }}
+                            style={{ color: accentText }}
                             value={service.price}
                             onChange={(e) => updateService(index, 'price', e.target.value)}
                           />

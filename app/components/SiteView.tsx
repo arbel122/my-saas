@@ -9,8 +9,8 @@ import GallerySection from './GallerySection';
 import MyAppointmentsModal from './MyAppointmentsModal';
 import '../site.css';
 import { CalendarIcon, ClockIcon, PhoneIcon, PinIcon, WhatsappIcon } from './SiteIcons';
-import { accessibleColor } from '../utils/color';
-import { SITE_BODY_FONT, siteLook, tintColor } from '../utils/site-theme';
+import { accentOnDark, accessibleColor } from '../utils/color';
+import { SITE_BODY_FONT, heroLayoutOf, sectionTint, siteLook, siteModeOf } from '../utils/site-theme';
 import { getVisitSource, trackSiteEvent } from '../utils/source';
 import type { StaffCatalog } from '../utils/staff';
 
@@ -43,7 +43,11 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
   const bookingEnabled = siteData.bookingEnabled !== false;
   const theme = accessibleColor(siteData.themeColor);
   const look = siteLook(siteData);
-  const tint = tintColor(theme, look.tint);
+  const mode = siteModeOf(siteData);
+  const fullHero = heroLayoutOf(siteData) === 'full';
+  const tint = sectionTint(theme, look.tint, mode);
+  // צבע המותג כטקסט (מחירים): במצב כהה מבהירים אותו כדי שיהיה קריא
+  const accentText = mode === 'dark' ? accentOnDark(siteData.themeColor) : theme;
   const waDigits = (siteData.contactPhone || '').replace(/\D/g, '');
   const waLink = !demo && waDigits ? `https://wa.me/${waDigits.startsWith('0') ? `972${waDigits.slice(1)}` : waDigits}` : '';
   const isPhysical = siteData.businessType === 'physical';
@@ -79,7 +83,7 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
   };
 
   return (
-    <div dir="rtl" className={`site-scope min-h-screen bg-white relative ${SITE_BODY_FONT}`}>
+    <div dir="rtl" data-site-mode={mode} data-hero={fullHero ? 'full' : 'card'} className={`site-scope min-h-screen bg-white relative ${SITE_BODY_FONT}`}>
       {demo && (
         <div className="bg-gray-900 text-white px-4 py-3 flex flex-wrap items-center justify-center gap-3 text-sm font-bold">
           <span>זהו אתר דוגמה שנוצר ב-Opnyx.</span>
@@ -137,13 +141,17 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
         />
       )}
 
+      <div className="relative">
       {/* -------------------- תפריט ניווט -------------------- */}
-      <header className="bg-white/95 backdrop-blur border-b border-gray-200 py-3.5 px-5 md:px-8 flex justify-between items-center sticky top-0 z-[100]">
-        <h1 className={`${look.heading} !text-lg md:!text-2xl leading-tight text-gray-900`}>{siteData.businessName || 'שם העסק'}</h1>
+      {/* בפתיחה על כל המסך התפריט שקוף ויושב על התמונה; אחרת הוא פס דביק בראש הדף */}
+      <header className={fullHero
+        ? 'absolute inset-x-0 top-0 z-[100] py-4 px-5 md:px-10 flex justify-between items-center bg-gradient-to-b from-black/65 to-transparent'
+        : 'bg-white/95 backdrop-blur border-b border-gray-200 py-3.5 px-5 md:px-8 flex justify-between items-center sticky top-0 z-[100]'}>
+        <h1 className={`${look.heading} !text-lg md:!text-2xl leading-tight ${fullHero ? '!text-white' : 'text-gray-900'}`}>{siteData.businessName || 'שם העסק'}</h1>
 
         <div className="flex items-center gap-1 md:gap-3">
           {bookingEnabled && (
-            <button onClick={openMyAppointmentsModal} className="text-sm text-gray-600 hover:text-gray-900 font-medium px-3 py-2.5 transition-colors">
+            <button onClick={openMyAppointmentsModal} className={`text-sm font-medium px-3 py-2.5 transition-colors ${fullHero ? 'text-white/85 hover:text-white' : 'text-gray-600 hover:text-gray-900'}`}>
               התורים שלי
             </button>
           )}
@@ -152,19 +160,19 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
               <CalendarIcon className="w-4 h-4" /> קביעת תור
             </button>
           )}
-          <button onClick={scrollToContact} className={`px-5 py-2.5 font-bold text-sm border border-gray-300 text-gray-800 hover:bg-gray-50 ${look.button}`}>
+          <button onClick={scrollToContact} className={`px-5 py-2.5 font-bold text-sm border ${fullHero ? 'border-white/60 text-white hover:bg-white/10' : 'border-gray-300 text-gray-800 hover:bg-gray-50'} ${look.button}`}>
             צור קשר
           </button>
         </div>
       </header>
 
       {/* -------------------- פתיחה -------------------- */}
-      <div className="pt-6 pb-14 px-4 max-w-6xl mx-auto">
-        <div className={`relative w-full h-[420px] md:h-[560px] overflow-hidden bg-gray-900 flex flex-col justify-end ${look.hero}`}>
+      <div className={fullHero ? '' : 'pt-6 pb-14 px-4 max-w-6xl mx-auto'}>
+        <div className={`relative w-full overflow-hidden bg-gray-900 flex flex-col justify-end ${fullHero ? 'h-[88svh] min-h-[560px] max-h-[920px]' : `h-[420px] md:h-[560px] ${look.hero}`}`}>
           <img src={siteData.generatedImageUrl || `https://image.pollinations.ai/prompt/${siteData.imageKeywords || 'modern business'}?width=1920&height=1080&nologo=true`} alt="תמונת רקע" className="absolute inset-0 w-full h-full object-cover" />
           <div className={`absolute inset-0 ${centered ? 'bg-gradient-to-t from-black/75 via-black/25 to-black/5' : 'bg-gradient-to-l from-black/75 via-black/40 to-black/10'}`} />
-          <div className={`relative z-10 w-full max-w-3xl p-6 md:p-12 flex flex-col ${centered ? 'items-center text-center mx-auto' : 'items-start text-right'}`}>
-            <h2 className={`${look.heading} text-4xl md:text-6xl text-white leading-[1.1] !mt-0 !mb-0`}>{siteData.heroTitle}</h2>
+          <div className={`relative z-10 w-full flex flex-col ${fullHero ? 'max-w-6xl mx-auto px-5 md:px-10 pt-28 pb-16 md:pb-24' : 'max-w-3xl p-6 md:p-12'} ${centered ? 'items-center text-center mx-auto' : 'items-start text-right'}`}>
+            <h2 className={`${look.heading} ${fullHero ? 'text-5xl md:text-7xl max-w-4xl' : 'text-4xl md:text-6xl'} text-white leading-[1.05] !mt-0 !mb-0`}>{siteData.heroTitle}</h2>
             <p className="text-lg md:text-xl mt-5 text-white/90 max-w-xl leading-relaxed !mb-0">{siteData.heroSubtitle}</p>
             <div className={`mt-8 flex flex-wrap gap-3 ${centered ? 'justify-center' : ''}`}>
               {bookingEnabled && (
@@ -178,6 +186,7 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
             </div>
           </div>
         </div>
+      </div>
       </div>
 
       {/* -------------------- על העסק -------------------- */}
@@ -242,7 +251,7 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
                   <div className="flex-1 min-w-0">
                     <div className="flex items-baseline justify-between gap-4">
                       <h3 className={`${look.heading} text-xl md:text-2xl text-gray-900 !m-0`}>{service.name}</h3>
-                      <span className="text-xl md:text-2xl font-extrabold whitespace-nowrap" style={{ color: theme }}>{service.price}</span>
+                      <span className="text-xl md:text-2xl font-extrabold whitespace-nowrap" style={{ color: accentText }}>{service.price}</span>
                     </div>
                     <p className="text-gray-600 text-[15px] md:text-base leading-relaxed whitespace-pre-wrap !mt-2 !mb-0">{service.description}</p>
                     {bookingEnabled && (

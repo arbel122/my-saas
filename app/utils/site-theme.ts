@@ -82,6 +82,30 @@ export function siteLook(siteData: any): SiteLook {
 // גופן הגוף של האתר
 export const SITE_BODY_FONT = BODY;
 
+// מראה האתר: בהיר (ברירת מחדל) או כהה ויוקרתי, ופתיחה בכרטיס או תמונה על כל המסך
+export type SiteMode = 'light' | 'dark';
+export type HeroLayout = 'card' | 'full';
+export const isSiteMode = (v: unknown): v is SiteMode => v === 'light' || v === 'dark';
+export const isHeroLayout = (v: unknown): v is HeroLayout => v === 'card' || v === 'full';
+export const siteModeOf = (siteData: any): SiteMode => (siteData?.siteMode === 'dark' ? 'dark' : 'light');
+export const heroLayoutOf = (siteData: any): HeroLayout => (siteData?.heroLayout === 'full' ? 'full' : 'card');
+
+// הרקע של המצב הכהה (חום-שחור חם, מתאים להדגשה בזהב או בכל צבע אחר). זהה לערך ב-site.css.
+export const DARK_BG = '#14110f';
+
+// גוון הרקע של חלקים מודגשים, לפי המצב: בבהיר מערבבים את צבע המותג עם לבן, בכהה עם הרקע הכהה
+export function sectionTint(hex: string | undefined, amount: number, mode: SiteMode): string {
+  if (mode === 'light') return tintColor(hex, amount);
+  const m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim());
+  const base = parseInt(DARK_BG.slice(1), 16);
+  const bg = [(base >> 16) & 255, (base >> 8) & 255, base & 255];
+  if (!m) return '#1d1916';
+  const n = parseInt(m[1], 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const k = Math.min(0.25, amount * 1.6);
+  return '#' + c.map((v, i) => Math.round(bg[i] + (v - bg[i]) * k).toString(16).padStart(2, '0')).join('');
+}
+
 // מערבב את צבע המותג עם לבן, לרקע בהיר עם גוון של העסק במקום אפור גנרי
 export function tintColor(hex: string | undefined, amount: number): string {
   const m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim());

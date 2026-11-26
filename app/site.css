@@ -19,6 +19,50 @@ body:has(.site-scope) {
   outline-offset: 3px;
 }
 
+/* ---------- מצב כהה ויוקרתי ----------
+   האתר והעורך בנויים מאותם צבעי Tailwind (לבן, אפור). במצב כהה ממפים אותם לפלטה כהה וחמה,
+   במקום לשכפל את כל המבנה. חלונות קופצים (fixed) נשארים בהירים, כדי שטפסים יישארו קריאים. */
+.site-scope[data-site-mode="dark"] {
+  --sd-bg: #14110f;
+  --sd-raised: #1f1a16;
+  --sd-ink: #f4ede3;
+  --sd-soft: #cdbfae;
+  --sd-muted: #a39584;
+  --sd-line: rgb(244 237 227 / 0.14);
+  color-scheme: dark;
+  color: var(--sd-ink);
+}
+.site-scope[data-site-mode="dark"]:is(.bg-white, .bg-slate-50),
+.site-scope[data-site-mode="dark"] :is(.bg-white, .bg-slate-50, .bg-gray-50):not(.fixed, .fixed *) {
+  background-color: var(--sd-bg);
+}
+.site-scope[data-site-mode="dark"] :is(.bg-gray-100, .bg-gray-900):not(.fixed, .fixed *),
+.site-scope[data-site-mode="dark"] .bg-white.border:not(.fixed, .fixed *) {
+  background-color: var(--sd-raised);
+}
+.site-scope[data-site-mode="dark"] .bg-white\/95:not(.fixed, .fixed *) {
+  background-color: rgb(20 17 15 / 0.94);
+}
+.site-scope[data-site-mode="dark"] :is(.text-gray-900, .text-gray-800):not(.fixed, .fixed *) {
+  color: var(--sd-ink);
+}
+.site-scope[data-site-mode="dark"] :is(.text-gray-700, .text-gray-600):not(.fixed, .fixed *) {
+  color: var(--sd-soft);
+}
+.site-scope[data-site-mode="dark"] :is(.text-gray-500, .text-gray-400):not(.fixed, .fixed *) {
+  color: var(--sd-muted);
+}
+.site-scope[data-site-mode="dark"] :is(.border-gray-100, .border-gray-200, .border-gray-300, .border-gray-200\/50, .border-gray-800):not(.fixed, .fixed *),
+.site-scope[data-site-mode="dark"] .divide-gray-200 > * {
+  border-color: var(--sd-line);
+}
+.site-scope[data-site-mode="dark"] :is(.hover\:bg-gray-50, .hover\:bg-gray-100):not(.fixed, .fixed *):hover {
+  background-color: var(--sd-raised);
+}
+.site-scope[data-site-mode="dark"] :is(.hover\:text-gray-900, .hover\:text-gray-800):not(.fixed, .fixed *):hover {
+  color: var(--sd-ink);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .site-scope * {
     scroll-behavior: auto !important;
