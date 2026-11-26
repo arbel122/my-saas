@@ -54,7 +54,7 @@ export default function BookingModal({
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [booked, setBooked] = useState<{ token: string; service: string; date: string; time: string; name: string; phone: string; staffName: string | null } | null>(null);
+  const [booked, setBooked] = useState<{ token: string; service: string; date: string; time: string; name: string; phone: string; staffName: string | null; emailConfirmation: boolean } | null>(null);
   // צוות: מטפלים שהצטרפו, ומי שנבחר (any = ללא העדפה)
   const [staff, setStaff] = useState<Array<{ id: string; name: string; services: string[] }>>([]);
   const [staffId, setStaffId] = useState('any');
@@ -127,7 +127,7 @@ export default function BookingModal({
         if (res.status === 409) await loadSlots(service, date);
         return;
       }
-      setBooked({ token: data.token, service, date, time, name: name.trim(), phone: phone.trim(), staffName: data.staffName ?? null });
+      setBooked({ token: data.token, service, date, time, name: name.trim(), phone: phone.trim(), staffName: data.staffName ?? null, emailConfirmation: data.emailConfirmation === true });
     } catch {
       setError('שגיאה בקביעת התור. בדקו את החיבור ונסו שוב.');
     } finally {
@@ -163,6 +163,10 @@ export default function BookingModal({
               {booked.service}{booked.staffName ? ` אצל ${booked.staffName}` : ''}<br />
               {formatDate(booked.date)} בשעה {booked.time}
             </div>
+
+            {booked.emailConfirmation && (
+              <p className="text-sm text-gray-600">אישור יישלח גם למייל שלך. לא מוצאים? בדקו בתיקיית הספאם.</p>
+            )}
 
             {waNumber ? (
               <div className="bg-green-50 border-2 border-green-300 rounded-2xl p-5 space-y-3">

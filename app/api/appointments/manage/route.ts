@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
+import { mailEnabled, sendBookingEmails } from '@/app/utils/booking-mail';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { getUserFromRequest } from '@/app/utils/auth';
 import { hasStarted } from '@/app/utils/schedule';
@@ -15,7 +16,7 @@ export async function DELETE(req: Request) {
   }
 
   const supabase = getSupabaseAdmin();
-  const { data: appt } = await supabase.from('appointments').select('id, site_id, starts_at').eq('id', id).maybeSingle();
+  const { data: appt } = await supabase.from('appointments').select('id, site_id, starts_at, date, customer_name, customer_phone, customer_user_id, staff_id').eq('id', id).maybeSingle();
   if (!appt) return NextResponse.json({ error: 'התור לא נמצא' }, { status: 404 });
 
   // רק בעל האתר רשאי לבטל תור שלו
@@ -31,5 +32,18 @@ export async function DELETE(req: Request) {
     console.error('Owner cancel error:', error);
     return NextResponse.json({ error: 'שגיאה בביטול התור' }, { status: 500 });
   }
-  return NextResponse.json({ ok: true });
+  // בעל העסק ביטל: הלקוח חייב לדעת, וגם איש הצוות
+  after(() =>
+    sendBookingEmails({
+      type: 'cancelled',
+      by: 'owner',
+      siteId: appt.site_id,
+      customerName: appt.customer_name,
+      customerPhone: appt.customer_phone,
+      customerUserId: appt.customer_user_id,
+      staffId: appt.staff_id,
+      date: appt.date,
+    })
+  );
+  return NextResponse.json({ ok: true, customerEmailed: mailEnabled() && !!appt.customer_user_id });
 }

@@ -48,6 +48,7 @@ export default function AppointmentsCalendar({ appointments, sites, staff, onCan
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
   const [cancelledAppt, setCancelledAppt] = useState<CalendarAppt | null>(null);
+  const [customerEmailed, setCustomerEmailed] = useState(false);
 
   const start = addDays(weekStart(today), offset * 7);
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
@@ -86,6 +87,7 @@ export default function AppointmentsCalendar({ appointments, sites, staff, onCan
       if (!res.ok) throw new Error(data.error || 'שגיאה בביטול התור');
       onCancelled(a.id);
       setSelected(null);
+      setCustomerEmailed(data.customerEmailed === true);
       setCancelledAppt(a);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'שגיאה בביטול התור');
@@ -117,7 +119,10 @@ export default function AppointmentsCalendar({ appointments, sites, staff, onCan
 
       {cancelledAppt && (
         <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-bold text-orange-900">התור של {cancelledAppt.customer_name} בוטל. כדאי להודיע לו.</p>
+          <p className="text-sm font-bold text-orange-900">
+            התור של {cancelledAppt.customer_name} בוטל.{' '}
+            {customerEmailed ? 'נשלח אליו גם מייל, וכדאי להודיע גם בוואטסאפ.' : 'כדאי להודיע לו.'}
+          </p>
           <div className="flex items-center gap-2">
             {cancelNoticeUrl(cancelledAppt) && (
               <a href={cancelNoticeUrl(cancelledAppt)} target="_blank" rel="noopener noreferrer" className="bg-[#15803d] hover:bg-[#166534] text-white text-xs font-bold px-4 py-2 rounded-full">

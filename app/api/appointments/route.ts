@@ -1,5 +1,5 @@
 import { NextResponse, after } from 'next/server';
-import { notifyOwner } from '@/app/utils/owner-notify';
+import { mailEnabled, sendBookingEmails } from '@/app/utils/booking-mail';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { UUID_RE, getUserFromRequest } from '@/app/utils/auth';
 import { getClientIp, isRateLimited } from '@/app/utils/rate-limit';
@@ -154,12 +154,21 @@ export async function POST(req: Request) {
     const cleanSrc = cleanSource(source);
     if (cleanSrc) await supabase.from('appointments').update({ source: cleanSrc }).eq('id', data.id);
 
-    // מייל לבעל העסק נשלח אחרי התשובה, כדי שהלקוח לא יחכה לו
+    // המיילים נשלחים אחרי התשובה, כדי שהלקוח לא יחכה להם
     after(() =>
-      notifyOwner({ type: 'new', siteId, customerName: name, customerPhone: phone, date: base.date, staffName: chosen?.name })
+      sendBookingEmails({
+        type: 'new',
+        by: 'customer',
+        siteId,
+        customerName: name,
+        customerPhone: phone,
+        customerUserId: user.id,
+        staffId: chosen?.id,
+        date: base.date,
+      })
     );
 
-    return NextResponse.json({ id: data.id, token: data.token, duration, staffName: chosen?.name ?? null });
+    return NextResponse.json({ id: data.id, token: data.token, duration, staffName: chosen?.name ?? null, emailConfirmation: mailEnabled() });
   } catch (err) {
     console.error('Book appointment error:', err);
     return NextResponse.json({ error: 'שגיאה בקביעת התור' }, { status: 500 });

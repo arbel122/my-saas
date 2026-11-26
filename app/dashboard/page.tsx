@@ -9,6 +9,7 @@ import Logo from '../components/Logo';
 import ReminderButton from '../components/ReminderButton';
 import AppointmentsCalendar from '../components/AppointmentsCalendar';
 import SiteStats from '../components/SiteStats';
+import SiteQrModal from '../components/SiteQrModal';
 import StaffManager, { type StaffMember } from '../components/StaffManager';
 import { getAuthHeader } from '../utils/auth-client';
 import { accountTypeOf } from '../utils/account-type';
@@ -43,6 +44,7 @@ export default function DashboardPage() {
   };
   const [reviews, setReviews] = useState<ManagedReview[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [qrSite, setQrSite] = useState<any>(null);
   const [customerOnly, setCustomerOnly] = useState(false);
   const router = useRouter();
 
@@ -299,6 +301,16 @@ export default function DashboardPage() {
   return (
     <div dir="rtl" className="min-h-screen bg-[#fafafa] font-sans text-gray-900 selection:bg-blue-100 relative">
       
+      {qrSite && (
+        <SiteQrModal
+          // כתובת לפי מזהה: קצרה (קוד פשוט לסריקה) ולא משתנה לעולם, גם אחרי עריכות
+          url={`${window.location.origin}/site/${qrSite.id}?utm_source=qr`}
+          businessName={qrSite.content?.businessName || qrSite.name || 'העסק'}
+          caption={qrSite.content?.bookingEnabled === false ? 'סרקו וכנסו לאתר שלנו' : 'סרקו וקבעו תור'}
+          onClose={() => setQrSite(null)}
+        />
+      )}
+
       {showSubscription && (
         <div className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 relative space-y-5">
@@ -735,9 +747,14 @@ export default function DashboardPage() {
                     )}
                   </div>
                   {site.is_pro && (
-                    <button onClick={() => shareSiteLink(site)} className="mt-3 w-full bg-green-50 text-green-700 border border-green-100 py-3 rounded-xl font-bold text-sm hover:bg-green-100 transition-colors">
-                      שיתוף בוואטסאפ
-                    </button>
+                    <div className="grid grid-cols-2 gap-3 mt-3">
+                      <button onClick={() => shareSiteLink(site)} className="bg-green-50 text-green-700 border border-green-100 py-3 rounded-xl font-bold text-sm hover:bg-green-100 transition-colors">
+                        שיתוף בוואטסאפ
+                      </button>
+                      <button onClick={() => setQrSite(site)} className="bg-white text-gray-800 border border-gray-200 py-3 rounded-xl font-bold text-sm hover:bg-gray-50 transition-colors">
+                        קוד QR
+                      </button>
+                    </div>
                   )}
 
                   {/* הכפתורים הנקיים למטה */}

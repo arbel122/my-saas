@@ -65,4 +65,5 @@ export const SOURCE_LABELS: Record<string, string> = {
   whatsapp: 'וואטסאפ',
   tiktok: 'טיקטוק',
   x: 'X',
+  qr: 'קוד QR',
 };
