@@ -764,6 +764,11 @@ export default function CreatePage() {
                 <button className="px-5 py-4 text-right hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors" onClick={() => { updateField('bookingEnabled', siteData.bookingEnabled === false); setShowSettings(false); }}>
                   <span>{siteData.bookingEnabled === false ? 'הפעל קביעת תורים' : 'כבה קביעת תורים'}</span>
                 </button>
+                {siteData.bookingEnabled !== false && (
+                  <button className="px-5 py-4 text-right hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors" onClick={() => { updateField('emailNotifications', siteData.emailNotifications === false); setShowSettings(false); }}>
+                    <span>{siteData.emailNotifications === false ? 'הפעל מייל על תור חדש' : 'כבה מייל על תור חדש'}</span>
+                  </button>
+                )}
                 <button className="px-5 py-4 text-right hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors" onClick={() => { updateField('showServices', siteData.showServices === false); setShowSettings(false); }}>
                   <span>{siteData.showServices === false ? 'הצג סעיף שירותים' : 'הסתר סעיף שירותים'}</span>
                 </button>

@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
+import { notifyOwner } from '@/app/utils/owner-notify';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { UUID_RE, getUserFromRequest } from '@/app/utils/auth';
 import { getClientIp, isRateLimited } from '@/app/utils/rate-limit';
@@ -152,6 +153,11 @@ export async function POST(req: Request) {
     // מקור ההגעה לסטטיסטיקות. אם העמודה עוד לא קיימת (SQL לא הורץ), מתעלמים בשקט.
     const cleanSrc = cleanSource(source);
     if (cleanSrc) await supabase.from('appointments').update({ source: cleanSrc }).eq('id', data.id);
+
+    // מייל לבעל העסק נשלח אחרי התשובה, כדי שהלקוח לא יחכה לו
+    after(() =>
+      notifyOwner({ type: 'new', siteId, customerName: name, customerPhone: phone, date: base.date, staffName: chosen?.name })
+    );
 
     return NextResponse.json({ id: data.id, token: data.token, duration, staffName: chosen?.name ?? null });
   } catch (err) {

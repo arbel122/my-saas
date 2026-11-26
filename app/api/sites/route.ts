@@ -84,6 +84,7 @@ export async function POST(req: Request) {
     if (content.heroLayout !== undefined && !isHeroLayout(content.heroLayout)) delete content.heroLayout;
     if (content.servicesStyle !== undefined && !isServicesStyle(content.servicesStyle)) delete content.servicesStyle;
     if (content.aboutStyle !== undefined && !isAboutStyle(content.aboutStyle)) delete content.aboutStyle;
+    if (content.emailNotifications !== undefined && typeof content.emailNotifications !== 'boolean') delete content.emailNotifications;
     if (content.themeColor !== undefined && !(typeof content.themeColor === 'string' && /^#[0-9a-f]{6}$/i.test(content.themeColor))) {
       delete content.themeColor;
     }

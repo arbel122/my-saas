@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
+import { notifyOwner } from '@/app/utils/owner-notify';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { UUID_RE } from '@/app/utils/auth';
 import { getClientIp, isRateLimited } from '@/app/utils/rate-limit';
@@ -10,7 +11,7 @@ type Ctx = { params: Promise<{ token: string }> };
 async function findByToken(token: string) {
   const { data } = await getSupabaseAdmin()
     .from('appointments')
-    .select('id, site_id, customer_name, customer_user_id, date, starts_at')
+    .select('id, site_id, customer_name, customer_phone, customer_user_id, date, starts_at')
     .eq('token', token)
     .maybeSingle();
   return data;
@@ -96,6 +97,18 @@ export async function DELETE(req: Request, { params }: Ctx) {
   }
   if (!data || data.length === 0) {
     return NextResponse.json({ error: 'התור לא נמצא. ייתכן שכבר בוטל.' }, { status: 404 });
+  }
+  // הלקוח ביטל: מעדכנים את בעל העסק (ביטול שבעל העסק עשה בעצמו עובר בנתיב אחר ולא שולח מייל)
+  if (appointment) {
+    after(() =>
+      notifyOwner({
+        type: 'cancelled',
+        siteId: appointment.site_id,
+        customerName: appointment.customer_name,
+        customerPhone: appointment.customer_phone,
+        date: appointment.date,
+      })
+    );
   }
   return NextResponse.json({ success: true });
 }
