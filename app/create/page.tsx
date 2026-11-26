@@ -6,6 +6,7 @@ import { uploadSiteAssetWithError } from '@/app/utils/upload';
 import { ClockIcon, ImageIcon, PinIcon } from '@/app/components/SiteIcons';
 import { FONT_OPTIONS, STYLE_OPTIONS, SITE_BODY_FONT, detectPreset, heroLayoutOf, sectionTint, siteLook, siteModeOf, servicesStyleOf, aboutStyleOf } from '@/app/utils/site-theme';
 import { accentOnDark } from '@/app/utils/color';
+import { BRAND_SWATCHES, QUICK_SWATCHES } from '@/app/utils/site-theme';
 import GallerySection from '@/app/components/GallerySection';
 import '@/app/site.css';
 import { supabase } from '@/app/utils/supabase';
@@ -85,10 +86,8 @@ export default function CreatePage() {
     loadProStatus();
   }, []);
 
-  const themeColors = [
-    '#2563eb', '#16a34a', '#dc2626', '#ca8a04',
-    '#9333ea', '#0f766e', '#ea580c', '#111827', '#b08d57'
-  ];
+  // צבעים מהירים בפס התחתון; הפלטה המלאה (עם שמות) בחלון "עיצוב"
+  const themeColors = QUICK_SWATCHES;
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -912,15 +911,15 @@ export default function CreatePage() {
               <fieldset>
                 <legend className="font-bold text-gray-900 mb-3">צבע המותג</legend>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  {themeColors.map((color) => (
-                    <button key={color} type="button" onClick={() => updateField('themeColor', color)} aria-label={`צבע ${color}`} aria-pressed={siteData.themeColor === color} className={`w-9 h-9 rounded-full ${siteData.themeColor === color ? 'ring-4 ring-offset-2 ring-gray-300' : 'border border-gray-200'}`} style={{ backgroundColor: color }} />
+                  {BRAND_SWATCHES.map(({ hex: color, name }) => (
+                    <button key={color} type="button" onClick={() => updateField('themeColor', color)} aria-label={name} title={name} aria-pressed={siteData.themeColor === color} className={`w-9 h-9 rounded-full ${siteData.themeColor === color ? 'ring-4 ring-offset-2 ring-gray-300' : 'border border-gray-200'}`} style={{ backgroundColor: color }} />
                   ))}
                   <label className="inline-flex items-center gap-2 px-3 py-2 rounded-full border border-gray-200 cursor-pointer text-sm font-bold text-gray-700 focus-within:ring-4 focus-within:ring-gray-300">
                     <input type="color" value={/^#[0-9a-f]{6}$/i.test(siteData.themeColor || '') ? siteData.themeColor : '#2563eb'} onChange={(e) => updateField('themeColor', e.target.value)} className="w-7 h-7 rounded-full border-0 p-0 bg-transparent cursor-pointer" />
                     כל צבע אחר
                   </label>
                 </div>
-                <p className="text-xs text-gray-500 mt-2">אם הצבע בהיר מדי לקריאה, האתר מכהה אותו מעט בכפתורים כדי שהטקסט יהיה קריא.</p>
+                <p className="text-xs text-gray-500 mt-2">כל צבעי הפלטה קריאים עם טקסט לבן. צבע אחר שבהיר מדי יוכהה מעט בכפתורים כדי שהטקסט יישאר קריא.{siteData.siteMode === 'dark' ? ' במראה הכהה עדיף צבע בהיר יחסית, כמו זהב, ורוד או טורקיז, כדי שהכפתורים יבלטו.' : ''}</p>
               </fieldset>
 
               <p className="text-sm text-gray-600 bg-gray-50 rounded-xl p-4">

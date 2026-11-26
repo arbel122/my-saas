@@ -98,8 +98,35 @@ export const isAboutStyle = (v: unknown): v is AboutStyle => v === 'split' || v 
 export const servicesStyleOf = (siteData: any): ServicesStyle => (isServicesStyle(siteData?.servicesStyle) ? siteData.servicesStyle : 'list');
 export const aboutStyleOf = (siteData: any): AboutStyle => (isAboutStyle(siteData?.aboutStyle) ? siteData.aboutStyle : 'split');
 
-// צבעי מותג שה-AI יכול לבחור מהם ביצירת אתר (מגוונים, וכולם עובדים עם טקסט לבן על כפתור)
-export const DESIGN_COLORS = ['#2563eb', '#1e3a8a', '#0f766e', '#0891b2', '#16a34a', '#4d7c0f', '#b08d57', '#b45309', '#ea580c', '#dc2626', '#9f1239', '#be185d', '#7c3aed', '#111827'];
+// פלטת צבעי המותג. נבנתה ב-OKLCH: כל צבע נושא טקסט לבן בכפתור בניגודיות AA (לפחות 4.6:1) בלי שהאתר
+// יצטרך להכהות אותו, הגוונים פרוסים סביב כל הגלגל, ויש גם גוונים עמוקים ונייטרליים. רשימה מסודרת לפי גוון.
+// light=true: צבע בהיר מספיק לשמש הדגשה גם על הרקע הכהה (בצבעים העמוקים הכפתור כמעט נבלע ברקע הכהה).
+export const BRAND_SWATCHES: Array<{ hex: string; name: string; light: boolean }> = [
+  { hex: '#ce312e', name: 'אדום', light: true },
+  { hex: '#b05926', name: 'כתום', light: true },
+  { hex: '#8f6e39', name: 'זהב', light: true },
+  { hex: '#747833', name: 'זית', light: true },
+  { hex: '#318343', name: 'ירוק', light: true },
+  { hex: '#2a8175', name: 'טורקיז', light: true },
+  { hex: '#246078', name: 'פטרול', light: false },
+  { hex: '#2570d9', name: 'כחול', light: true },
+  { hex: '#6462d6', name: 'אינדיגו', light: true },
+  { hex: '#9343d8', name: 'סגול', light: true },
+  { hex: '#843b76', name: 'שזיף', light: false },
+  { hex: '#c72f6c', name: 'ורוד', light: true },
+  { hex: '#782834', name: 'בורדו', light: false },
+  { hex: '#1b3e83', name: 'כחול כהה', light: false },
+  { hex: '#255333', name: 'ירוק יער', light: false },
+  { hex: '#614634', name: 'חום', light: false },
+  { hex: '#687685', name: 'אפור-כחול', light: true },
+  { hex: '#2a2e35', name: 'פחם', light: false },
+];
+
+// צבעים שה-AI יכול לבחור מהם ביצירת אתר, ואלה שמתאימים למצב הכהה
+export const DESIGN_COLORS = BRAND_SWATCHES.map((s) => s.hex);
+export const DARK_MODE_COLORS = BRAND_SWATCHES.filter((s) => s.light).map((s) => s.hex);
+// הצבעים שמוצגים בפס הצבעים התחתון בעורך (השאר בחלון "עיצוב")
+export const QUICK_SWATCHES = ['#2570d9', '#ce312e', '#318343', '#2a8175', '#8f6e39', '#9343d8', '#c72f6c', '#2a2e35'];
 
 // הרקע של המצב הכהה (חום-שחור חם, מתאים להדגשה בזהב או בכל צבע אחר). זהה לערך ב-site.css.
 export const DARK_BG = '#14110f';

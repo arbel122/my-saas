@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isRateLimited } from "@/app/utils/rate-limit";
 import { getUserFromRequest } from "@/app/utils/auth";
 import { aiJson } from "@/app/utils/ai";
-import { DESIGN_COLORS, FONT_OPTIONS, STYLE_OPTIONS, isAboutStyle, isHeadingFont, isHeroLayout, isServicesStyle, isSiteMode, isStylePreset } from "@/app/utils/site-theme";
+import { BRAND_SWATCHES, DARK_MODE_COLORS, DESIGN_COLORS, FONT_OPTIONS, STYLE_OPTIONS, isAboutStyle, isHeadingFont, isHeroLayout, isServicesStyle, isSiteMode, isStylePreset } from "@/app/utils/site-theme";
 
 function cleanJsonResponse(rawText: string) {
   let cleaned = rawText.trim();
@@ -126,7 +126,7 @@ ${owner.map((item, i) => `${i + 1}. ${item.name}: ${item.price || "מחיר לפ
 - hero: card (תמונה במסגרת), full (תמונה על כל המסך, דרמטי) או split (טקסט בצד ותמונה גבוהה בצד השני)
 - services: list (רשימה עם תמונה קטנה), cards (כרטיסים עם תמונה גדולה, מתאים לעסק עם תמונות של עבודות) או menu (תפריט בשתי עמודות, מתאים לבית קפה, מספרה, מסעדה)
 - about: split (טקסט ולידו פרטים) או centered (פסקה גדולה במרכז)
-- color: אחד מהצבעים: ${DESIGN_COLORS.join(", ")}
+- color: אחד מהצבעים (קוד ושם): ${BRAND_SWATCHES.map((s) => `${s.hex} ${s.name}`).join(", ")}. במצב dark בחר רק מאלה: ${DARK_MODE_COLORS.join(", ")}
 
 חובה עליך להחזיר אך ורק אובייקט JSON חוקי ותקין.
 כלל ברזל (קריטי!): אל תשתמש במרכאות כפולות (") בתוך הטקסטים עצמם! השתמש רק בגרש יחיד (') אם צריך.
@@ -201,6 +201,8 @@ ${owner.map((item, i) => `${i + 1}. ${item.name}: ${item.price || "מחיר לפ
       about: isAboutStyle(d.about) ? d.about : pick(["split", "centered"] as const),
       color: typeof d.color === "string" && DESIGN_COLORS.includes(d.color.toLowerCase()) ? d.color.toLowerCase() : pick(DESIGN_COLORS),
     };
+    // במצב כהה צבע עמוק כמעט נבלע ברקע: מחליפים אותו בצבע בהיר מהפלטה
+    if (design.mode === "dark" && !DARK_MODE_COLORS.includes(design.color)) design.color = pick(DARK_MODE_COLORS);
 
     // 4. החזרת התשובה הסופית
     const finalSiteData = {
