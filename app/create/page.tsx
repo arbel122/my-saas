@@ -235,7 +235,12 @@ export default function CreatePage() {
           { name: 'שירות ראשון', description: 'תיאור השירות שלך', price: '100 ₪', duration: '60 דקות' }
         ],
         stories: [],
-        themeColor: '#2563eb',
+        // העיצוב שה-AI בחר לעסק הזה (אפשר לשנות בכפתור "עיצוב")
+        themeColor: data.site.design?.color || '#2563eb',
+        stylePreset: data.site.design?.style,
+        headingFont: data.site.design?.font,
+        siteMode: data.site.design?.mode,
+        heroLayout: data.site.design?.hero,
         saleBannerActive: false,
         saleBannerText: 'מבצע השקה מיוחד!',
         saleConfig: null,
@@ -497,13 +502,15 @@ export default function CreatePage() {
     // מראה האתר לפי תחום העסק: אותו מראה שהלקוחות יראו (utils/site-theme.ts)
     const look = siteLook(siteData);
     const mode = siteModeOf(siteData);
-    const fullHero = heroLayoutOf(siteData) === 'full';
+    const heroKind = heroLayoutOf(siteData);
+    const fullHero = heroKind === 'full';
+    const splitHero = heroKind === 'split';
     const tint = sectionTint(siteData.themeColor, look.tint, mode);
     const accentText = mode === 'dark' ? accentOnDark(siteData.themeColor) : siteData.themeColor;
     const centered = look.heroAlign === 'center';
 
     return (
-      <div dir="rtl" data-site-mode={mode} data-hero={fullHero ? 'full' : 'card'} className={`site-scope min-h-screen ${SITE_BODY_FONT} bg-slate-50 relative pb-32 selection:bg-blue-100 selection:text-blue-900`}>
+      <div dir="rtl" data-site-mode={mode} data-hero={heroKind} className={`site-scope min-h-screen ${SITE_BODY_FONT} bg-slate-50 relative pb-32 selection:bg-blue-100 selection:text-blue-900`}>
 
         {/* === באנר מבצע עליון === */}
         {siteData.saleBannerActive && (
@@ -823,8 +830,8 @@ export default function CreatePage() {
               <fieldset>
                 <legend className="font-bold text-gray-900 mb-3">פתיחת האתר</legend>
                 <div className="grid grid-cols-2 gap-2">
-                  {([['card', 'תמונה במסגרת', 'תמונה עם פינות, מתחת לתפריט'], ['full', 'תמונה על כל המסך', 'גדולה ודרמטית, התפריט עליה']] as const).map(([id, label, hint]) => {
-                    const on = (siteData.heroLayout === 'full' ? 'full' : 'card') === id;
+                  {([['card', 'תמונה במסגרת', 'תמונה עם פינות, מתחת לתפריט'], ['full', 'תמונה על כל המסך', 'גדולה ודרמטית, התפריט עליה'], ['split', 'טקסט ותמונה בצד', 'כותרת בצד אחד ותמונה גבוהה בשני']] as const).map(([id, label, hint]) => {
+                    const on = heroKind === id;
                     return (
                       <button key={id} type="button" aria-pressed={on} onClick={() => updateField('heroLayout', id)} className={`text-right p-3 rounded-xl border-2 ${on ? 'border-gray-900 bg-gray-50' : 'border-gray-200 hover:border-gray-400'}`}>
                         <span className="block font-bold text-gray-900">{label}</span>
@@ -909,6 +916,25 @@ export default function CreatePage() {
         </div>
 
         {/* === Hero Section === */}
+        {splitHero ? (
+          <div className="pt-8 md:pt-14 pb-12 px-4 max-w-6xl mx-auto grid md:grid-cols-2 gap-8 md:gap-14 items-center">
+            <div className={`order-2 md:order-1 flex flex-col ${centered ? 'items-center text-center' : 'items-start text-right'}`}>
+              <h1 contentEditable={isEditing} suppressContentEditableWarning={true} className={`${look.heading} !text-4xl md:!text-6xl text-gray-900 w-full bg-transparent ${centered ? 'text-center' : 'text-right'} outline-none p-2 rounded-lg transition-all hover:bg-gray-100 focus:bg-gray-100 cursor-text break-words leading-[1.1]`} onBlur={(e) => updateField('heroTitle', e.currentTarget.textContent || '')}>{siteData.heroTitle}</h1>
+              <textarea className={`text-lg md:text-xl mt-3 w-full max-w-xl text-gray-600 bg-transparent ${centered ? 'text-center' : 'text-right'} outline-none rounded-xl p-3 transition-all resize-none leading-relaxed hover:bg-gray-100 focus:bg-gray-100 cursor-text`} value={siteData.heroSubtitle} onChange={(e) => updateField('heroSubtitle', e.target.value)} rows={2} />
+            </div>
+            <div className={`order-1 md:order-2 relative w-full aspect-[4/3] md:aspect-[4/5] overflow-hidden bg-gray-100 ${look.hero}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={siteData.generatedImageUrl || `https://image.pollinations.ai/prompt/${siteData.imageKeywords || 'modern business'}?width=1200&height=1500&nologo=true`} alt="תמונת העסק" className="absolute inset-0 w-full h-full object-cover" />
+              {isEditing && (
+                <label className="absolute top-4 left-4 z-20 bg-white/95 hover:bg-white text-gray-800 text-sm font-bold px-4 py-2.5 rounded-full shadow-lg cursor-pointer flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4" />
+                  {uploadingKey === 'hero' ? 'מעלה...' : 'החלף תמונה'}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={uploadingKey !== null} onChange={(e) => { uploadImageTo('hero', e.target.files?.[0], (url) => updateField('generatedImageUrl', url)); e.target.value = ''; }} />
+                </label>
+              )}
+            </div>
+          </div>
+        ) : (
         <div className={fullHero ? 'pb-12' : 'pt-8 pb-12 px-4 max-w-7xl mx-auto'}>
           <div className={`relative w-full overflow-hidden bg-gray-900 flex flex-col justify-end ${fullHero ? 'h-[80svh] min-h-[520px] max-h-[880px]' : `h-[420px] md:h-[560px] border border-gray-200/50 ${look.hero}`}`}>
             <img src={siteData.generatedImageUrl || `https://image.pollinations.ai/prompt/${siteData.imageKeywords || 'modern business'}?width=1920&height=1080&nologo=true`} alt="תמונת רקע לעסק" className="absolute inset-0 w-full h-full object-cover" />
@@ -926,6 +952,7 @@ export default function CreatePage() {
             </div>
           </div>
         </div>
+        )}
 
         {/* === סטוריז === */}
         <div className="w-full bg-transparent pb-12">

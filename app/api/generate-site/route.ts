@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isRateLimited } from "@/app/utils/rate-limit";
 import { getUserFromRequest } from "@/app/utils/auth";
 import { aiJson } from "@/app/utils/ai";
+import { DESIGN_COLORS, FONT_OPTIONS, STYLE_OPTIONS, isHeadingFont, isHeroLayout, isSiteMode, isStylePreset } from "@/app/utils/site-theme";
 
 function cleanJsonResponse(rawText: string) {
   let cleaned = rawText.trim();
@@ -118,6 +119,13 @@ ${owner.map((item, i) => `${i + 1}. ${item.name}: ${item.price || "מחיר לפ
 
 ` : ""}כלל לגבי services: הרשימה כוללת רק שירותים שהעסק נותן ללקוח (כמו תספורת, ייעוץ, טיפול, אימון). אל תכניס אליה מוצרים פיזיים שנמכרים (כמו שמפו, מוצרי שיער, כיסויים, אביזרים), גם אם העסק מוכר אותם. מוצרים מנוהלים בנפרד, ובשום אופן לא כשירות.
 
+עיצוב: בחר שילוב שמתאים לאופי העסק ולקהל שלו, כמו מעצב שנותן לכל לקוח זהות משלו. לא כל עסק מקבל את אותו עיצוב. אם כמה אפשרויות מתאימות באותה מידה, העדף את הפחות צפויה (מספר הגיוון לבקשה הזו: ${Math.floor(Math.random() * 1000)}).
+- style: אחד מ: general (נקי ומודרני), beauty (רך ואלגנטי), professional (רשמי), food (חם ונועז), trades (חזק ופשוט), fitness (אנרגטי)
+- font: אחד מ: serif (קלאסי, מתאים ליוקרה, משפט, יופי), display (עגול ועבה, מתאים לאוכל ולעסקים חמים), bold (חזק, מתאים לשיפוצים וכושר), clean (נקי ומודרני)
+- mode: light (בהיר, מתאים לרוב העסקים) או dark (כהה ויוקרתי, מתאים לברברשופ, יוקרה, בתים חכמים, אירועים, חיי לילה)
+- hero: card (תמונה במסגרת), full (תמונה על כל המסך, דרמטי) או split (טקסט בצד ותמונה גבוהה בצד השני)
+- color: אחד מהצבעים: ${DESIGN_COLORS.join(", ")}
+
 חובה עליך להחזיר אך ורק אובייקט JSON חוקי ותקין.
 כלל ברזל (קריטי!): אל תשתמש במרכאות כפולות (") בתוך הטקסטים עצמם! השתמש רק בגרש יחיד (') אם צריך.
 
@@ -131,7 +139,8 @@ ${owner.map((item, i) => `${i + 1}. ${item.name}: ${item.price || "מחיר לפ
   "location": "מיקום העסק",
   "services": [
     { "name": "שם השירות", "description": "תיאור השירות", "price": "מחיר", "duration": "משך בדקות, למשל 60 דקות" }
-  ]
+  ],
+  "design": { "style": "...", "font": "...", "mode": "...", "hero": "...", "color": "#xxxxxx" }
 }
 `;
 
@@ -178,8 +187,20 @@ ${owner.map((item, i) => `${i + 1}. ${item.name}: ${item.price || "מחיר לפ
       console.error("Unsplash error:", imageError);
     }
 
-    // 3. החזרת התשובה הסופית
+    // 3. העיצוב שה-AI בחר: רק ערכים מוכרים. מה שחסר או לא תקין נבחר באקראי, כדי שאתרים לא ייצאו זהים.
+    const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
+    const d = parsedData.design && typeof parsedData.design === "object" ? parsedData.design : {};
+    const design = {
+      style: isStylePreset(d.style) ? d.style : pick(STYLE_OPTIONS.map((o) => o.id)),
+      font: isHeadingFont(d.font) ? d.font : pick(FONT_OPTIONS.map((o) => o.id)),
+      mode: isSiteMode(d.mode) ? d.mode : "light",
+      hero: isHeroLayout(d.hero) ? d.hero : pick(["card", "full", "split"] as const),
+      color: typeof d.color === "string" && DESIGN_COLORS.includes(d.color.toLowerCase()) ? d.color.toLowerCase() : pick(DESIGN_COLORS),
+    };
+
+    // 4. החזרת התשובה הסופית
     const finalSiteData = {
+      design,
       businessName: parsedData.businessName || "העסק שלי",
       title: parsedData.title || parsedData.businessName || "העסק שלי",
       subtitle: parsedData.subtitle || "",

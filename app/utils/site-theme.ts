@@ -84,11 +84,14 @@ export const SITE_BODY_FONT = BODY;
 
 // מראה האתר: בהיר (ברירת מחדל) או כהה ויוקרתי, ופתיחה בכרטיס או תמונה על כל המסך
 export type SiteMode = 'light' | 'dark';
-export type HeroLayout = 'card' | 'full';
+export type HeroLayout = 'card' | 'full' | 'split';
 export const isSiteMode = (v: unknown): v is SiteMode => v === 'light' || v === 'dark';
-export const isHeroLayout = (v: unknown): v is HeroLayout => v === 'card' || v === 'full';
+export const isHeroLayout = (v: unknown): v is HeroLayout => v === 'card' || v === 'full' || v === 'split';
 export const siteModeOf = (siteData: any): SiteMode => (siteData?.siteMode === 'dark' ? 'dark' : 'light');
-export const heroLayoutOf = (siteData: any): HeroLayout => (siteData?.heroLayout === 'full' ? 'full' : 'card');
+export const heroLayoutOf = (siteData: any): HeroLayout => (isHeroLayout(siteData?.heroLayout) ? siteData.heroLayout : 'card');
+
+// צבעי מותג שה-AI יכול לבחור מהם ביצירת אתר (מגוונים, וכולם עובדים עם טקסט לבן על כפתור)
+export const DESIGN_COLORS = ['#2563eb', '#1e3a8a', '#0f766e', '#0891b2', '#16a34a', '#4d7c0f', '#b08d57', '#b45309', '#ea580c', '#dc2626', '#9f1239', '#be185d', '#7c3aed', '#111827'];
 
 // הרקע של המצב הכהה (חום-שחור חם, מתאים להדגשה בזהב או בכל צבע אחר). זהה לערך ב-site.css.
 export const DARK_BG = '#14110f';

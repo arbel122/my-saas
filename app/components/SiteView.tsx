@@ -44,7 +44,9 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
   const theme = accessibleColor(siteData.themeColor);
   const look = siteLook(siteData);
   const mode = siteModeOf(siteData);
-  const fullHero = heroLayoutOf(siteData) === 'full';
+  const heroKind = heroLayoutOf(siteData);
+  const fullHero = heroKind === 'full';
+  const splitHero = heroKind === 'split';
   const tint = sectionTint(theme, look.tint, mode);
   // צבע המותג כטקסט (מחירים): במצב כהה מבהירים אותו כדי שיהיה קריא
   const accentText = mode === 'dark' ? accentOnDark(siteData.themeColor) : theme;
@@ -83,7 +85,7 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
   };
 
   return (
-    <div dir="rtl" data-site-mode={mode} data-hero={fullHero ? 'full' : 'card'} className={`site-scope min-h-screen bg-white relative ${SITE_BODY_FONT}`}>
+    <div dir="rtl" data-site-mode={mode} data-hero={heroKind} className={`site-scope min-h-screen bg-white relative ${SITE_BODY_FONT}`}>
       {demo && (
         <div className="bg-gray-900 text-white px-4 py-3 flex flex-wrap items-center justify-center gap-3 text-sm font-bold">
           <span>זהו אתר דוגמה שנוצר ב-Opnyx.</span>
@@ -167,6 +169,29 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
       </header>
 
       {/* -------------------- פתיחה -------------------- */}
+      {splitHero ? (
+        // פתיחה מפוצלת: טקסט בצד אחד ותמונה גבוהה בצד השני (בנייד: התמונה למעלה)
+        <div className="pt-8 md:pt-14 pb-14 px-4 max-w-6xl mx-auto grid md:grid-cols-2 gap-8 md:gap-14 items-center">
+          <div className={`order-2 md:order-1 flex flex-col ${centered ? 'items-center text-center' : 'items-start text-right'}`}>
+            <h2 className={`${look.heading} text-4xl md:text-6xl text-gray-900 leading-[1.05] !mt-0 !mb-0`}>{siteData.heroTitle}</h2>
+            <p className="text-lg md:text-xl mt-5 text-gray-600 max-w-xl leading-relaxed !mb-0">{siteData.heroSubtitle}</p>
+            <div className={`mt-8 flex flex-wrap gap-3 ${centered ? 'justify-center' : ''}`}>
+              {bookingEnabled && (
+                <button onClick={() => openBookingModal()} className={`px-7 py-3.5 font-bold text-white ${look.button}`} style={{ backgroundColor: theme }}>
+                  קביעת תור
+                </button>
+              )}
+              <button onClick={scrollToContact} className={`px-7 py-3.5 font-bold border border-gray-300 text-gray-800 hover:bg-gray-50 ${look.button}`}>
+                דברו איתנו
+              </button>
+            </div>
+          </div>
+          <div className={`order-1 md:order-2 relative w-full aspect-[4/3] md:aspect-[4/5] overflow-hidden bg-gray-100 ${look.hero}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={siteData.generatedImageUrl || `https://image.pollinations.ai/prompt/${siteData.imageKeywords || 'modern business'}?width=1200&height=1500&nologo=true`} alt="תמונת העסק" className="absolute inset-0 w-full h-full object-cover" />
+          </div>
+        </div>
+      ) : (
       <div className={fullHero ? '' : 'pt-6 pb-14 px-4 max-w-6xl mx-auto'}>
         <div className={`relative w-full overflow-hidden bg-gray-900 flex flex-col justify-end ${fullHero ? 'h-[88svh] min-h-[560px] max-h-[920px]' : `h-[420px] md:h-[560px] ${look.hero}`}`}>
           <img src={siteData.generatedImageUrl || `https://image.pollinations.ai/prompt/${siteData.imageKeywords || 'modern business'}?width=1920&height=1080&nologo=true`} alt="תמונת רקע" className="absolute inset-0 w-full h-full object-cover" />
@@ -187,6 +212,7 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
           </div>
         </div>
       </div>
+      )}
       </div>
 
       {/* -------------------- על העסק -------------------- */}
