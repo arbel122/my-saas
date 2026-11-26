@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { getUserFromRequest, UUID_RE } from '@/app/utils/auth';
 import { slugBase } from '@/app/utils/slug';
-import { isHeadingFont, isHeroLayout, isSiteMode, isStylePreset } from '@/app/utils/site-theme';
+import { isAboutStyle, isHeadingFont, isHeroLayout, isServicesStyle, isSiteMode, isStylePreset } from '@/app/utils/site-theme';
 
 const MAX_CONTENT_BYTES = 1_000_000;
 const MAX_SITES_PER_USER = 20;
@@ -82,6 +82,8 @@ export async function POST(req: Request) {
     if (content.headingFont !== undefined && !isHeadingFont(content.headingFont)) delete content.headingFont;
     if (content.siteMode !== undefined && !isSiteMode(content.siteMode)) delete content.siteMode;
     if (content.heroLayout !== undefined && !isHeroLayout(content.heroLayout)) delete content.heroLayout;
+    if (content.servicesStyle !== undefined && !isServicesStyle(content.servicesStyle)) delete content.servicesStyle;
+    if (content.aboutStyle !== undefined && !isAboutStyle(content.aboutStyle)) delete content.aboutStyle;
     if (content.themeColor !== undefined && !(typeof content.themeColor === 'string' && /^#[0-9a-f]{6}$/i.test(content.themeColor))) {
       delete content.themeColor;
     }

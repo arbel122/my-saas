@@ -63,6 +63,86 @@ body:has(.site-scope) {
   color: var(--sd-ink);
 }
 
+/* ---------- סגנונות לחלקי האתר ----------
+   אותו מבנה בעורך ובאתר הציבורי, וכל סגנון משנה רק את הסידור שלו (data-services, data-about). */
+
+/* שירותים ככרטיסים: כותרת למעלה, כרטיס לכל שירות עם תמונה גדולה */
+.site-scope[data-services="cards"] .site-services {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+}
+.site-scope[data-services="cards"] .site-services-head,
+.site-scope[data-services="cards"] .site-services-head h2 {
+  position: static;
+}
+.site-scope[data-services="cards"] .site-services-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1.25rem;
+  border: 0;
+}
+.site-scope[data-services="cards"] .site-services-list > .site-service {
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid rgb(127 127 127 / 0.25);
+  border-radius: 1rem;
+}
+.site-scope[data-services="cards"] .site-service-img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+/* שירותים כתפריט: שתי עמודות צפופות בלי תמונות, כמו מחירון של בית קפה או מספרה */
+.site-scope[data-services="menu"] .site-services {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+.site-scope[data-services="menu"] .site-services-head,
+.site-scope[data-services="menu"] .site-services-head h2 {
+  position: static;
+  text-align: center;
+}
+.site-scope[data-services="menu"] .site-services-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  column-gap: 3.5rem;
+  border: 0;
+}
+.site-scope[data-services="menu"] .site-services-list > .site-service {
+  padding-block: 1.1rem;
+  border-top: 0;
+  border-bottom: 1px dashed rgb(127 127 127 / 0.4);
+}
+.site-scope[data-services="menu"] .site-service-img {
+  display: none;
+}
+
+/* אודות במרכז: פסקה גדולה במרכז, ופרטי הקשר בשורה מתחתיה */
+.site-scope[data-about="centered"] .site-about {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  max-width: 48rem;
+  text-align: center;
+}
+.site-scope[data-about="centered"] .site-about-text :is(p, textarea) {
+  font-size: 1.25rem;
+  line-height: 1.8;
+  text-align: center;
+}
+.site-scope[data-about="centered"] .site-about-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.25rem 2.5rem;
+  width: 100%;
+  text-align: start;
+}
+.site-scope[data-about="centered"] .site-about-info > * {
+  margin-top: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .site-scope * {
     scroll-behavior: auto !important;

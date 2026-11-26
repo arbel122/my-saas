@@ -10,7 +10,7 @@ import MyAppointmentsModal from './MyAppointmentsModal';
 import '../site.css';
 import { CalendarIcon, ClockIcon, PhoneIcon, PinIcon, WhatsappIcon } from './SiteIcons';
 import { accentOnDark, accessibleColor } from '../utils/color';
-import { SITE_BODY_FONT, heroLayoutOf, sectionTint, siteLook, siteModeOf } from '../utils/site-theme';
+import { SITE_BODY_FONT, aboutStyleOf, heroLayoutOf, sectionTint, servicesStyleOf, siteLook, siteModeOf } from '../utils/site-theme';
 import { getVisitSource, trackSiteEvent } from '../utils/source';
 import type { StaffCatalog } from '../utils/staff';
 
@@ -85,7 +85,7 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
   };
 
   return (
-    <div dir="rtl" data-site-mode={mode} data-hero={heroKind} className={`site-scope min-h-screen bg-white relative ${SITE_BODY_FONT}`}>
+    <div dir="rtl" data-site-mode={mode} data-hero={heroKind} data-services={servicesStyleOf(siteData)} data-about={aboutStyleOf(siteData)} className={`site-scope min-h-screen bg-white relative ${SITE_BODY_FONT}`}>
       {demo && (
         <div className="bg-gray-900 text-white px-4 py-3 flex flex-wrap items-center justify-center gap-3 text-sm font-bold">
           <span>זהו אתר דוגמה שנוצר ב-Opnyx.</span>
@@ -217,12 +217,12 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
 
       {/* -------------------- על העסק -------------------- */}
       <section className="py-14 md:py-20 px-4" style={{ backgroundColor: tint }}>
-        <div className="max-w-5xl mx-auto grid md:grid-cols-5 gap-10 md:gap-14 items-start">
-          <div className="md:col-span-3">
+        <div className="site-about max-w-5xl mx-auto grid md:grid-cols-5 gap-10 md:gap-14 items-start">
+          <div className="site-about-text md:col-span-3">
             <h2 className={`${look.heading} text-4xl md:text-5xl text-gray-900 !mt-0 !mb-5`}>על העסק</h2>
             <p className="text-lg text-gray-700 leading-8 whitespace-pre-wrap !mb-0">{siteData.aboutText}</p>
           </div>
-          <div className={`md:col-span-2 bg-white border border-gray-200 p-6 space-y-5 ${look.card}`}>
+          <div className={`site-about-info md:col-span-2 bg-white border border-gray-200 p-6 space-y-5 ${look.card}`}>
             {siteData.workingHours && (
               <div className="flex gap-3">
                 <ClockIcon className="w-5 h-5 mt-0.5 shrink-0" />
@@ -263,16 +263,16 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
       {/* -------------------- שירותים -------------------- */}
       {siteData.showServices !== false && (
         <section className="py-16 md:py-28 px-4 bg-white">
-          <div className="max-w-6xl mx-auto grid md:grid-cols-12 gap-10 md:gap-16 items-start">
-            <div className="md:col-span-4">
+          <div className="site-services max-w-6xl mx-auto grid md:grid-cols-12 gap-10 md:gap-16 items-start">
+            <div className="site-services-head md:col-span-4">
               <h2 className={`${look.heading} text-4xl md:text-5xl text-gray-900 !mt-0 !mb-0 md:sticky md:top-28`}>השירותים והמחירון</h2>
             </div>
-            <ul className="md:col-span-8 divide-y divide-gray-200 border-y border-gray-200">
+            <ul className="site-services-list md:col-span-8 divide-y divide-gray-200 border-y border-gray-200">
               {siteData.services?.map((service: any, index: number) => (
-                <li key={index} className="py-7 flex gap-5 md:gap-7 items-start">
+                <li key={index} className="site-service py-7 flex gap-5 md:gap-7 items-start">
                   {service.image && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={service.image} alt={service.name} loading="lazy" className={`w-24 h-24 md:w-36 md:h-36 object-cover shrink-0 ${look.card}`} />
+                    <img src={service.image} alt={service.name} loading="lazy" className={`site-service-img w-24 h-24 md:w-36 md:h-36 object-cover shrink-0 ${look.card}`} />
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-baseline justify-between gap-4">

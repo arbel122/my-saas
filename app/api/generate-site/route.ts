@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isRateLimited } from "@/app/utils/rate-limit";
 import { getUserFromRequest } from "@/app/utils/auth";
 import { aiJson } from "@/app/utils/ai";
-import { DESIGN_COLORS, FONT_OPTIONS, STYLE_OPTIONS, isHeadingFont, isHeroLayout, isSiteMode, isStylePreset } from "@/app/utils/site-theme";
+import { DESIGN_COLORS, FONT_OPTIONS, STYLE_OPTIONS, isAboutStyle, isHeadingFont, isHeroLayout, isServicesStyle, isSiteMode, isStylePreset } from "@/app/utils/site-theme";
 
 function cleanJsonResponse(rawText: string) {
   let cleaned = rawText.trim();
@@ -124,6 +124,8 @@ ${owner.map((item, i) => `${i + 1}. ${item.name}: ${item.price || "מחיר לפ
 - font: אחד מ: serif (קלאסי, מתאים ליוקרה, משפט, יופי), display (עגול ועבה, מתאים לאוכל ולעסקים חמים), bold (חזק, מתאים לשיפוצים וכושר), clean (נקי ומודרני)
 - mode: light (בהיר, מתאים לרוב העסקים) או dark (כהה ויוקרתי, מתאים לברברשופ, יוקרה, בתים חכמים, אירועים, חיי לילה)
 - hero: card (תמונה במסגרת), full (תמונה על כל המסך, דרמטי) או split (טקסט בצד ותמונה גבוהה בצד השני)
+- services: list (רשימה עם תמונה קטנה), cards (כרטיסים עם תמונה גדולה, מתאים לעסק עם תמונות של עבודות) או menu (תפריט בשתי עמודות, מתאים לבית קפה, מספרה, מסעדה)
+- about: split (טקסט ולידו פרטים) או centered (פסקה גדולה במרכז)
 - color: אחד מהצבעים: ${DESIGN_COLORS.join(", ")}
 
 חובה עליך להחזיר אך ורק אובייקט JSON חוקי ותקין.
@@ -140,7 +142,7 @@ ${owner.map((item, i) => `${i + 1}. ${item.name}: ${item.price || "מחיר לפ
   "services": [
     { "name": "שם השירות", "description": "תיאור השירות", "price": "מחיר", "duration": "משך בדקות, למשל 60 דקות" }
   ],
-  "design": { "style": "...", "font": "...", "mode": "...", "hero": "...", "color": "#xxxxxx" }
+  "design": { "style": "...", "font": "...", "mode": "...", "hero": "...", "services": "...", "about": "...", "color": "#xxxxxx" }
 }
 `;
 
@@ -195,6 +197,8 @@ ${owner.map((item, i) => `${i + 1}. ${item.name}: ${item.price || "מחיר לפ
       font: isHeadingFont(d.font) ? d.font : pick(FONT_OPTIONS.map((o) => o.id)),
       mode: isSiteMode(d.mode) ? d.mode : "light",
       hero: isHeroLayout(d.hero) ? d.hero : pick(["card", "full", "split"] as const),
+      services: isServicesStyle(d.services) ? d.services : pick(["list", "cards", "menu"] as const),
+      about: isAboutStyle(d.about) ? d.about : pick(["split", "centered"] as const),
       color: typeof d.color === "string" && DESIGN_COLORS.includes(d.color.toLowerCase()) ? d.color.toLowerCase() : pick(DESIGN_COLORS),
     };
 

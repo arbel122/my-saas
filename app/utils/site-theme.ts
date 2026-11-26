@@ -90,6 +90,14 @@ export const isHeroLayout = (v: unknown): v is HeroLayout => v === 'card' || v =
 export const siteModeOf = (siteData: any): SiteMode => (siteData?.siteMode === 'dark' ? 'dark' : 'light');
 export const heroLayoutOf = (siteData: any): HeroLayout => (isHeroLayout(siteData?.heroLayout) ? siteData.heroLayout : 'card');
 
+// סגנון לחלק השירותים ולחלק האודות
+export type ServicesStyle = 'list' | 'cards' | 'menu';
+export type AboutStyle = 'split' | 'centered';
+export const isServicesStyle = (v: unknown): v is ServicesStyle => v === 'list' || v === 'cards' || v === 'menu';
+export const isAboutStyle = (v: unknown): v is AboutStyle => v === 'split' || v === 'centered';
+export const servicesStyleOf = (siteData: any): ServicesStyle => (isServicesStyle(siteData?.servicesStyle) ? siteData.servicesStyle : 'list');
+export const aboutStyleOf = (siteData: any): AboutStyle => (isAboutStyle(siteData?.aboutStyle) ? siteData.aboutStyle : 'split');
+
 // צבעי מותג שה-AI יכול לבחור מהם ביצירת אתר (מגוונים, וכולם עובדים עם טקסט לבן על כפתור)
 export const DESIGN_COLORS = ['#2563eb', '#1e3a8a', '#0f766e', '#0891b2', '#16a34a', '#4d7c0f', '#b08d57', '#b45309', '#ea580c', '#dc2626', '#9f1239', '#be185d', '#7c3aed', '#111827'];
 

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { uploadSiteAssetWithError } from '@/app/utils/upload';
 import { ClockIcon, ImageIcon, PinIcon } from '@/app/components/SiteIcons';
-import { FONT_OPTIONS, STYLE_OPTIONS, SITE_BODY_FONT, detectPreset, heroLayoutOf, sectionTint, siteLook, siteModeOf } from '@/app/utils/site-theme';
+import { FONT_OPTIONS, STYLE_OPTIONS, SITE_BODY_FONT, detectPreset, heroLayoutOf, sectionTint, siteLook, siteModeOf, servicesStyleOf, aboutStyleOf } from '@/app/utils/site-theme';
 import { accentOnDark } from '@/app/utils/color';
 import GallerySection from '@/app/components/GallerySection';
 import '@/app/site.css';
@@ -241,6 +241,8 @@ export default function CreatePage() {
         headingFont: data.site.design?.font,
         siteMode: data.site.design?.mode,
         heroLayout: data.site.design?.hero,
+        servicesStyle: data.site.design?.services,
+        aboutStyle: data.site.design?.about,
         saleBannerActive: false,
         saleBannerText: 'מבצע השקה מיוחד!',
         saleConfig: null,
@@ -510,7 +512,7 @@ export default function CreatePage() {
     const centered = look.heroAlign === 'center';
 
     return (
-      <div dir="rtl" data-site-mode={mode} data-hero={heroKind} className={`site-scope min-h-screen ${SITE_BODY_FONT} bg-slate-50 relative pb-32 selection:bg-blue-100 selection:text-blue-900`}>
+      <div dir="rtl" data-site-mode={mode} data-hero={heroKind} data-services={servicesStyleOf(siteData)} data-about={aboutStyleOf(siteData)} className={`site-scope min-h-screen ${SITE_BODY_FONT} bg-slate-50 relative pb-32 selection:bg-blue-100 selection:text-blue-900`}>
 
         {/* === באנר מבצע עליון === */}
         {siteData.saleBannerActive && (
@@ -843,6 +845,36 @@ export default function CreatePage() {
               </fieldset>
 
               <fieldset>
+                <legend className="font-bold text-gray-900 mb-3">חלק השירותים</legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {([['list', 'רשימה', 'שורות עם תמונה קטנה'], ['cards', 'כרטיסים', 'כרטיס עם תמונה גדולה'], ['menu', 'תפריט', 'שתי עמודות, בלי תמונות']] as const).map(([id, label, hint]) => {
+                    const on = servicesStyleOf(siteData) === id;
+                    return (
+                      <button key={id} type="button" aria-pressed={on} onClick={() => updateField('servicesStyle', id)} className={`text-right p-3 rounded-xl border-2 ${on ? 'border-gray-900 bg-gray-50' : 'border-gray-200 hover:border-gray-400'}`}>
+                        <span className="block font-bold text-gray-900">{label}</span>
+                        <span className="block text-xs text-gray-500 mt-0.5">{hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend className="font-bold text-gray-900 mb-3">חלק האודות</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {([['split', 'טקסט ופרטים בצד', 'פסקה, ולידה שעות וכתובת'], ['centered', 'במרכז', 'פסקה גדולה במרכז, פרטים מתחת']] as const).map(([id, label, hint]) => {
+                    const on = aboutStyleOf(siteData) === id;
+                    return (
+                      <button key={id} type="button" aria-pressed={on} onClick={() => updateField('aboutStyle', id)} className={`text-right p-3 rounded-xl border-2 ${on ? 'border-gray-900 bg-gray-50' : 'border-gray-200 hover:border-gray-400'}`}>
+                        <span className="block font-bold text-gray-900">{label}</span>
+                        <span className="block text-xs text-gray-500 mt-0.5">{hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset>
                 <legend className="font-bold text-gray-900 mb-1">סגנון</legend>
                 <p className="text-sm text-gray-500 mb-3">משנה פינות, יישור וגוון הרקע. ברירת המחדל נבחרת לפי סוג העסק.</p>
                 <div className="grid grid-cols-2 gap-2">
@@ -980,8 +1012,8 @@ export default function CreatePage() {
 
         {/* === על העסק + שעות פעילות === */}
         <section className="py-14 md:py-20 px-4" style={{ backgroundColor: tint }}>
-          <div className="max-w-5xl mx-auto grid md:grid-cols-5 gap-10 md:gap-14 items-start">
-            <div className="md:col-span-3">
+          <div className="site-about max-w-5xl mx-auto grid md:grid-cols-5 gap-10 md:gap-14 items-start">
+            <div className="site-about-text md:col-span-3">
               <h2 className={`${look.heading} text-4xl md:text-5xl text-gray-900 !mt-0 !mb-5`}>על העסק</h2>
               <textarea
                 className="text-lg text-gray-700 w-full bg-transparent outline-none rounded-2xl p-3 -mr-3 transition-all resize-none hover:bg-white focus:bg-white focus:ring-4 focus:ring-gray-100 cursor-text leading-8"
@@ -990,7 +1022,7 @@ export default function CreatePage() {
                 rows={6}
               />
             </div>
-            <div className={`md:col-span-2 bg-white border border-gray-200 p-6 space-y-5 ${look.card}`}>
+            <div className={`site-about-info md:col-span-2 bg-white border border-gray-200 p-6 space-y-5 ${look.card}`}>
               <div className="flex gap-3">
                 <ClockIcon className="w-5 h-5 mt-0.5 shrink-0" />
                 <div>
@@ -1023,8 +1055,8 @@ export default function CreatePage() {
         {/* === שירותים ומחירון === */}
         {siteData.showServices !== false && (
 <div className="py-16 md:py-28 px-4 bg-white border-t border-gray-100">
-          <div className="max-w-6xl mx-auto grid md:grid-cols-12 gap-10 md:gap-16 items-start">
-            <div className="md:col-span-4 md:sticky md:top-28">
+          <div className="site-services max-w-6xl mx-auto grid md:grid-cols-12 gap-10 md:gap-16 items-start">
+            <div className="site-services-head md:col-span-4 md:sticky md:top-28">
               <h2 className={`${look.heading} text-4xl md:text-5xl text-gray-900 !mt-0 !mb-8`}>השירותים והמחירון</h2>
               <div className="flex flex-col gap-3">
                 <button onClick={() => setShowServiceWizard(true)} className="bg-blue-50 border-2 border-blue-200 text-blue-700 hover:bg-blue-100 font-bold py-3.5 px-6 rounded-full transition-colors text-sm">
@@ -1036,14 +1068,14 @@ export default function CreatePage() {
               </div>
             </div>
 
-            <ul className="md:col-span-8 divide-y divide-gray-200 border-y border-gray-200">
+            <ul className="site-services-list md:col-span-8 divide-y divide-gray-200 border-y border-gray-200">
               {siteData.services?.map((service: any, index: number) => {
                 const isServiceOnSale = siteData.saleBannerActive && siteData.saleConfig?.serviceIndex === index;
 
                 return (
-                  <li key={index} className="group relative py-7 flex gap-5 md:gap-7 items-start">
+                  <li key={index} className="site-service group relative py-7 flex gap-5 md:gap-7 items-start">
                     {/* תמונת השירות */}
-                    <div className={`relative shrink-0 overflow-hidden ${service.image ? 'w-24 h-24 md:w-36 md:h-36' : 'w-24 h-24 md:w-36 md:h-36 bg-gray-50 border border-dashed border-gray-300'} ${look.card}`}>
+                    <div className={`site-service-img relative shrink-0 overflow-hidden ${service.image ? 'w-24 h-24 md:w-36 md:h-36' : 'w-24 h-24 md:w-36 md:h-36 bg-gray-50 border border-dashed border-gray-300'} ${look.card}`}>
                       {service.image && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={service.image} alt={service.name} className="w-full h-full object-cover" />
