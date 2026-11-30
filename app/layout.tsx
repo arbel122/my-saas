@@ -22,7 +22,7 @@ const displayHe = Secular_One({ subsets: ["hebrew", "latin"], weight: "400", var
 const boldHe = Rubik({ subsets: ["hebrew", "latin"], weight: ["500", "700", "800"], variable: "--font-bold-he", preload: false });
 const bodyHe = Heebo({ subsets: ["hebrew", "latin"], weight: ["400", "500", "700", "800"], variable: "--font-body-he", preload: false });
 
-const homeTitle = "Opnyx | אתר מקצועי לעסק שלך תוך 10 שניות";
+const homeTitle = "Opnyx | לכל עסק מגיע חלון ראווה";
 const homeDescription = "מתארים את העסק במשפט, והבינה המלאכותית בונה אתר עם שירותים, קביעת תורים אונליין, ביקורות וקישור לוואטסאפ.";
 
 export const metadata: Metadata = {

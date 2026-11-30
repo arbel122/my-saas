@@ -129,6 +129,21 @@ html:has(.home) {
   z-index: 1;
 }
 
+/* ---------- פס העוגיות וכפתור הנגישות בדף הבית ---------- */
+/* הרכיבים משותפים לכל האתר, ולכן הצבעים הירוקים חלים רק כשדף הבית מוצג */
+html:has(.home) .consent {
+  --c-paper: #0a2a1d;
+  --c-ink: #fbfaf6;
+  --c-soft: #e3efe4;
+  --c-line: rgb(233 212 154 / 0.38);
+  --c-blue: #e9d49a;
+  --c-blue-hover: #f3e3b4;
+  --c-on-blue: #03100b;
+}
+html:has(.home) .consent-ok {
+  border-radius: 4px;
+}
+
 /* ---------- ניווט ---------- */
 .home-nav {
   display: flex;
