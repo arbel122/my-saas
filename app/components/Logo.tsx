@@ -1,5 +1,6 @@
 // הלוגו של Opnyx: מילה בגרדיאנט עם ניצנוץ. tone="dark" לרקע כהה, tone="light" לרקע בהיר.
-export default function Logo({ size = 28, tone = 'dark' }: { size?: number; tone?: 'dark' | 'light' }) {
+// accent: צבע אחד ל-"nyx" במקום הגרדיאנט (דף הבית)
+export default function Logo({ size = 28, tone = 'dark', accent }: { size?: number; tone?: 'dark' | 'light'; accent?: string }) {
   const base = tone === 'dark' ? '#ffffff' : '#0f172a';
   return (
     <span
@@ -9,9 +10,15 @@ export default function Logo({ size = 28, tone = 'dark' }: { size?: number; tone
       style={{ fontFamily: 'var(--font-logo), var(--font-inter), sans-serif', fontWeight: 800, fontSize: size, letterSpacing: '-0.04em' }}
     >
       <span style={{ color: base }}>op</span>
-      <span style={{ color: '#4f7bff' }}>n</span>
-      <span style={{ color: '#7a70ff' }}>y</span>
-      <span style={{ backgroundImage: 'linear-gradient(135deg, #9a6bff, #d070ff)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>x</span>
+      {accent ? (
+        <span style={{ color: accent }}>nyx</span>
+      ) : (
+        <>
+          <span style={{ color: '#4f7bff' }}>n</span>
+          <span style={{ color: '#7a70ff' }}>y</span>
+          <span style={{ backgroundImage: 'linear-gradient(135deg, #9a6bff, #d070ff)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>x</span>
+        </>
+      )}
       <svg
         viewBox="0 0 24 24"
         aria-hidden="true"

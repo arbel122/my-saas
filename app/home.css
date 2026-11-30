@@ -1,27 +1,26 @@
-/* Hallmark · custom · idea: "a street of shopfronts: Opnyx shown as the real storefronts it builds" · vibe: "night street, loud type, direct, friendly" · ground: near-black navy oklch(0.16 0.04 265), the product's original dark ground, restored at the owner's request · ink: near-white · accent: blue oklch(0.52 0.22 262) for actions and the numerals · faces: Secular One display, Heebo body · hero: Settled, headline over the sentence and the actions, the three storefronts rising into the fold · copy: reworded (listed in the handoff) */
-/* waive: near-black ground with one blue accent is a Reflex default; kept because the owner asked for black and blue. Brand: the Opnyx wordmark and its blue and violet stay as the project has them (Logo.tsx). */
+/* Hallmark · custom · idea: "a street of shopfronts painted in one wet green canvas" · vibe: "classic Hebrew type, deep blended green, calm layout" · paper: near-black green oklch(0.15 0.028 162) · accent: pale gold oklch(0.87 0.08 92) · faces: Frank Ruhl Libre display, Assistant body · hero: centred headline over three arched windows showing real demo sites */
+/* waive: painted gradient background, because the owner asked for shades of one colour blended like paint */
+/* הציורים (public/home/paint-*.webp) נוצרו מראש, כדי שהדף ייטען מהר. כל קצה שלהם נמס לצבע הבסיס, ולכן אין תפרים. */
 
 .home {
-  /* h-sun = הרקע (שחור-כחול), h-ink = הטקסט (כמעט לבן): השמות נשארו מהגרסה הצהובה */
-  --h-sun: oklch(0.16 0.04 265);
-  --h-ink: oklch(0.96 0.01 260);
-  --h-ink-soft: oklch(0.76 0.03 260);
-  --h-paper: oklch(0.2 0.045 265);
-  --h-deep: oklch(0.12 0.03 265);
-  --h-blue: oklch(0.52 0.22 262);
-  --h-blue-hover: oklch(0.58 0.21 262);
-  --h-line: oklch(0.96 0.01 260 / 0.24);
+  --h-base: #03100b;
+  --h-base-rgb: 3 16 11;
+  --h-accent: #e9d49a;
+  --h-accent-hover: #f3e3b4;
+  --h-white: #fbfaf6;
+  --h-soft: #e3efe4;
+  --h-line: rgb(233 212 154 / 0.38);
 
-  --h-font-display: var(--font-display-he), 'Arial Hebrew', sans-serif;
-  --h-font-body: var(--font-body-he), 'Arial Hebrew', sans-serif;
+  --h-display: var(--font-serif-he), 'Frank Ruhl Libre', serif;
+  --h-body: var(--font-home-body), 'Arial Hebrew', sans-serif;
+  --h-ease: cubic-bezier(0.23, 1, 0.32, 1);
 
   --h-max: 1240px;
-  --h-gutter: clamp(1.1rem, 4vw, 3rem);
-  --h-radius: 10px;
+  --h-gutter: clamp(1.25rem, 4vw, 3rem);
 
-  background: var(--h-sun);
-  color: var(--h-ink);
-  font-family: var(--h-font-body);
+  background: var(--h-base);
+  color: var(--h-white);
+  font-family: var(--h-body);
   font-size: 1.125rem;
   line-height: 1.6;
   min-height: 100vh;
@@ -30,6 +29,9 @@
 html:has(.home),
 body:has(.home) {
   overflow-x: clip;
+}
+html:has(.home) {
+  scroll-behavior: smooth;
 }
 
 .home *,
@@ -40,11 +42,15 @@ body:has(.home) {
 
 /* אנחנו מנטרלים את סגנונות הבסיס הכלליים של האתר (כותרות, פסקאות, סקשנים) בתוך הדף הזה */
 .home :where(h1, h2, h3) {
-  font-family: var(--h-font-display);
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  color: var(--h-ink);
+  font-family: var(--h-display);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: normal;
+  color: var(--h-white);
   margin: 0;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 .home :where(p) {
   margin: 0;
@@ -52,14 +58,14 @@ body:has(.home) {
 .home :where(section) {
   padding-block: 0;
 }
-
 .home :where(a) {
   color: inherit;
+  text-decoration: none;
 }
 .home a:focus-visible,
 .home button:focus-visible {
-  outline: 3px solid var(--h-ink);
-  outline-offset: 3px;
+  outline: 3px solid var(--h-accent);
+  outline-offset: 4px;
   border-radius: 4px;
 }
 
@@ -70,89 +76,93 @@ body:has(.home) {
   padding-inline: var(--h-gutter);
 }
 
+.home-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* הצללה רכה מאחורי טקסט: הציור נשאר כהה מספיק מתחת לכתוב, בכל גודל מסך */
+.home-shade {
+  position: relative;
+  isolation: isolate;
+}
+.home-shade::before {
+  content: '';
+  position: absolute;
+  inset: -0.75rem 0;
+  z-index: -1;
+  border-radius: 48px;
+  background: rgb(var(--h-base-rgb) / 0.6);
+  filter: blur(28px);
+  pointer-events: none;
+}
+
+/* ---------- ציורי הרקע ---------- */
+.home-top {
+  background: var(--h-base) url('/home/paint-top-wide.webp') center top / 100% 100% no-repeat;
+}
+.home-how {
+  --h-paint: url('/home/paint-how-wide.webp');
+  /* שכבה כהה מעל הציור, כי כאן הטקסט מפוזר לכל רוחב המסך */
+  background:
+    linear-gradient(rgb(var(--h-base-rgb) / 0.38), rgb(var(--h-base-rgb) / 0.38)),
+    var(--h-base) var(--h-paint) center / 100% 100% no-repeat;
+}
+.home-end {
+  background: var(--h-base) url('/home/paint-end-wide.webp') center / 100% 100% no-repeat;
+}
+
+/* במקומות שבהם משיכה בהירה עוברת מאחורי הכתוב, ההצללה חזקה יותר */
+.home-shop__text.home-shade::before,
+.home-price .home-shade::before {
+  background: rgb(var(--h-base-rgb) / 0.8);
+}
+
+/* ההצללה המטושטשת לא תכסה את הכפתורים שבניווט ואת החלונות */
+.home-nav,
+.home-window {
+  position: relative;
+  z-index: 1;
+}
+
 /* ---------- ניווט ---------- */
 .home-nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-  padding-block: 1.4rem;
+  padding-block: 1.35rem;
 }
 .home-nav__links {
   display: none;
-  gap: 2rem;
-  font-weight: 500;
-  font-size: 1rem;
+  gap: 2.4rem;
+  font-size: 1.05rem;
 }
-.home-nav__links a {
-  text-decoration: none;
+.home-nav__links a,
+.home-nav-link {
   padding-block: 0.4rem;
   border-bottom: 2px solid transparent;
 }
-.home-nav__links a:hover {
-  border-bottom-color: var(--h-ink);
+.home-nav__links a:hover,
+.home-nav-link:hover {
+  border-bottom-color: var(--h-accent);
 }
 @media (min-width: 820px) {
   .home-nav__links {
     display: flex;
   }
 }
-
-/* כפתורים */
-.home-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--h-font-body);
-  font-weight: 700;
-  font-size: 1rem;
-  text-decoration: none;
-  padding: 0.7rem 1.4rem;
-  border-radius: var(--h-radius);
-  border: 2px solid var(--h-blue);
-  background: var(--h-blue);
-  color: oklch(0.99 0 0);
-  cursor: pointer;
-}
-.home-btn:hover {
-  background: var(--h-blue-hover);
-  border-color: var(--h-blue-hover);
-}
-.home-btn--lg {
-  font-size: 1.2rem;
-  padding: 1rem 2rem;
-}
-.home-textlink {
-  font-weight: 500;
-  font-size: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 2px solid var(--h-ink);
-  text-decoration: none;
-}
-.home-textlink:hover {
-  border-bottom-color: transparent;
-}
-.home-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem 1.5rem;
-  flex-wrap: wrap;
-}
-
 .home-nav-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem 1.25rem;
+  gap: 0.75rem 1.4rem;
 }
 .home-nav-link {
-  font-weight: 500;
-  font-size: 1rem;
-  text-decoration: none;
-  padding: 0.4rem 0;
-  border-bottom: 2px solid transparent;
-}
-.home-nav-link:hover {
-  border-bottom-color: var(--h-ink);
+  font-size: 1.05rem;
 }
 @media (max-width: 639px) {
   .home-nav-link--hide {
@@ -160,173 +170,228 @@ body:has(.home) {
   }
 }
 
-/* ---------- פתיחה ---------- */
-.home-hero {
-  padding-top: clamp(1.5rem, 4.5vw, 3.5rem);
-  padding-bottom: clamp(1.6rem, 3vw, 2.6rem);
+/* ---------- כפתורים ---------- */
+.home-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--h-body);
+  font-weight: 700;
+  font-size: 1rem;
+  white-space: nowrap;
+  padding: 0.55rem 1.25rem;
+  border-radius: 4px;
+  background: var(--h-accent);
+  transition: transform 160ms var(--h-ease), background-color 160ms ease;
 }
-.home-hero h1 {
-  font-size: clamp(2.6rem, 7vw, 6.2rem);
-  line-height: 1;
-  max-width: 19ch;
-  text-wrap: balance;
-  overflow-wrap: break-word;
-  min-width: 0;
+.home a.home-btn {
+  color: var(--h-base);
 }
-.home-hero__sub {
-  margin-top: clamp(1.4rem, 3vw, 2.2rem);
-  max-width: 36rem;
-  font-size: clamp(1.1rem, 1.7vw, 1.3rem);
-  color: var(--h-ink-soft);
+.home-btn:active {
+  transform: scale(0.97);
 }
-.home-hero .home-actions {
-  margin-top: clamp(1.6rem, 3vw, 2.4rem);
+@media (hover: hover) and (pointer: fine) {
+  .home-btn:hover {
+    background: var(--h-accent-hover);
+  }
+}
+.home-btn--lg {
+  font-size: 1.2rem;
+  padding: 0.95rem 2.1rem;
 }
 
-/* ---------- רחוב החנויות (דוגמאות) ---------- */
+/* ---------- פתיחה ---------- */
+.home-hero {
+  text-align: center;
+  padding-block: clamp(0.5rem, 1.5vw, 1.1rem) clamp(2rem, 4.5vw, 3.6rem);
+}
+.home-hero h1 {
+  font-size: clamp(2.8rem, 6vw, 5.25rem);
+  font-weight: 900;
+}
+.home-hero__sub {
+  margin-top: 0.75rem !important;
+  font-size: clamp(1.1rem, 1.6vw, 1.32rem);
+  color: var(--h-soft);
+}
+.home-actions {
+  margin-top: 1.5rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.5rem;
+}
+.home-hero__note {
+  font-size: 1rem;
+  color: var(--h-soft);
+}
+@media (max-width: 639px) {
+  .home-actions {
+    flex-direction: column;
+  }
+  .home-hero .home-btn {
+    width: 100%;
+  }
+}
+
+/* ---------- חלונות הראווה ---------- */
 .home-street {
-  padding-bottom: clamp(3rem, 7vw, 6rem);
-}
-.home-street__grid {
-  display: grid;
-  gap: 2.2rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-.home-street h2 {
-  font-size: clamp(2rem, 4vw, 3.2rem);
-  line-height: 1.05;
-}
-.home-street__lead {
-  margin-top: 1rem;
-  max-width: 24rem;
-  color: var(--h-ink-soft);
+  padding-bottom: clamp(2.5rem, 6vw, 5rem) !important;
 }
 .home-street__row {
   display: grid;
-  gap: 1.25rem;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: start;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  padding-top: 0.9rem;
 }
 .home-shop {
   display: block;
-  text-decoration: none;
   min-width: 0;
+  text-align: center;
+  animation: home-rise 600ms var(--h-ease) backwards;
 }
-.home-shop__img {
+.home-shop:nth-child(odd) {
+  margin-top: 1.9rem;
+}
+.home-shop:nth-child(2) {
+  animation-delay: 70ms;
+}
+.home-shop:nth-child(3) {
+  animation-delay: 140ms;
+}
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.home-window {
   display: block;
-  width: 100%;
+  max-width: 360px;
+  margin-inline: auto;
+  aspect-ratio: 3 / 3.86;
+  overflow: hidden;
+  border: 8px solid var(--h-white);
+  outline: 2px solid var(--h-accent);
+  outline-offset: 5px;
+  border-radius: 999px 999px 4px 4px;
+  background: var(--h-white);
+  box-shadow: 0 34px 60px -28px rgb(0 0 0 / 0.7);
+  transition: transform 220ms var(--h-ease);
+}
+/* מציג את אזור הפתיחה של אתר הדוגמה בתוך הקשת, בלי סרגל הניווט שלו */
+.home-window img {
+  display: block;
+  width: 113%;
+  max-width: none;
   height: auto;
-  border: 3px solid var(--h-blue);
-  border-radius: var(--h-radius);
-  background: var(--h-paper);
+  margin-inline: -6.5%;
+  transform: translateY(-10.4%);
 }
-.home-shop h3 {
-  margin-top: 1rem;
-  font-size: 1.5rem;
-  line-height: 1.15;
+@media (hover: hover) and (pointer: fine) {
+  .home-shop:hover .home-window {
+    transform: translateY(-6px);
+  }
+  .home-shop:hover .home-shop__go {
+    border-bottom-color: var(--h-accent);
+  }
 }
-.home-shop p {
-  margin-top: 0.4rem;
-  font-size: 1rem;
-  color: var(--h-ink-soft);
+.home-shop__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 1.5rem;
+  padding-block: 0.25rem 0.5rem;
+}
+.home-shop__title {
+  font-family: var(--h-display);
+  font-weight: 700;
+  font-size: clamp(1.6rem, 2.4vw, 2.1rem);
+  line-height: 1.2;
+  color: var(--h-accent);
+}
+.home-shop__desc {
+  margin-top: 0.3rem;
+  font-size: 1.05rem;
 }
 .home-shop__go {
-  display: inline-block;
-  margin-top: 0.7rem;
-  font-weight: 700;
+  margin-top: 0.5rem;
   font-size: 1rem;
-  border-bottom: 2px solid var(--h-ink);
+  font-weight: 600;
+  color: var(--h-soft);
+  border-bottom: 2px solid var(--h-line);
 }
-.home-shop:hover .home-shop__go {
-  border-bottom-color: transparent;
-}
-.home-shop:hover .home-shop__img {
-  border-color: var(--h-ink);
-}
-
-@media (min-width: 900px) {
-  .home-street__grid {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2.7fr);
-    gap: 3rem;
-  }
-  .home-shop:nth-child(2) {
-    margin-top: 3.5rem;
-  }
-  .home-shop:nth-child(3) {
-    margin-top: 1.5rem;
-  }
-}
-@media (max-width: 899px) {
-  /* בנייד: גלילה אופקית עם הצמדה, כדי שכל תמונה תהיה גדולה */
+@media (max-width: 759px) {
+  /* בנייד: גלילה אופקית עם הצמדה, והחלון הבא מציץ מהצד */
   .home-street__row {
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    gap: 1rem;
-    padding-bottom: 0.6rem;
-    margin-inline: calc(var(--h-gutter) * -1);
-    padding-inline: var(--h-gutter);
+    gap: 0.5rem;
+    padding-block: 0.9rem 0.5rem;
   }
   .home-shop {
-    flex: 0 0 min(78vw, 340px);
+    flex: 0 0 min(76vw, 330px);
     scroll-snap-align: start;
+    padding-inline: 0.75rem;
+  }
+  .home-shop:nth-child(odd) {
+    margin-top: 0;
+  }
+  .home-window {
+    border-width: 5px;
+  }
+  .home-top {
+    background-image: url('/home/paint-top-tall.webp');
+  }
+  .home-how {
+    --h-paint: url('/home/paint-how-tall.webp');
+  }
+  .home-end {
+    background-image: url('/home/paint-end-tall.webp');
   }
 }
 
 /* ---------- איך זה עובד ---------- */
 .home-how {
-  background: var(--h-paper);
-  padding-block: clamp(3.5rem, 8vw, 7rem);
+  padding-block: clamp(4rem, 9vw, 8rem) !important;
   scroll-margin-top: 0;
 }
 .home-how h2,
 .home-guide h2 {
-  font-size: clamp(2rem, 4.2vw, 3.4rem);
-  line-height: 1.05;
+  font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+}
+.home-how h2 {
+  text-align: center;
 }
 .home-how__list {
   list-style: none;
   margin: clamp(2rem, 5vw, 3.5rem) 0 0;
   padding: 0;
-}
-.home-how__item {
   display: grid;
-  gap: 0.4rem 2rem;
+  gap: 2rem clamp(2rem, 5vw, 4rem);
   grid-template-columns: minmax(0, 1fr);
-  padding-block: 1.6rem;
-  border-top: 2px solid var(--h-line);
 }
-.home-how__item:last-child {
-  border-bottom: 2px solid var(--h-line);
+.home-how__list h3 {
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  padding-bottom: 0.9rem;
+  border-bottom: 2px solid var(--h-accent);
 }
-.home-how__item h3 {
-  font-size: clamp(2rem, 6vw, 4.6rem);
-  line-height: 1;
-  overflow-wrap: break-word;
-  min-width: 0;
+.home-how__list p {
+  margin-top: 1rem;
+  font-size: 1.2rem;
 }
-.home-how__item p {
-  max-width: 30rem;
-  color: var(--h-ink-soft);
-  font-size: 1.05rem;
-}
-.home-how__n {
-  font-family: var(--h-font-display);
-  font-size: 1.5rem;
-  line-height: 1;
-  color: var(--h-blue-hover);
-}
-@media (min-width: 900px) {
-  .home-how__item {
-    grid-template-columns: 4rem minmax(0, 1.6fr) minmax(0, 1fr);
-    align-items: center;
-    padding-block: 2.2rem;
+@media (min-width: 760px) {
+  .home-how__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-/* ---------- מדריך ---------- */
+/* ---------- מדריך (רקע חלק, לקריאה נוחה) ---------- */
 .home-guide {
-  padding-block: clamp(3.5rem, 8vw, 7rem);
+  padding-block: clamp(3rem, 7vw, 6rem) !important;
   scroll-margin-top: 0;
 }
 .home-guide__grid {
@@ -335,9 +400,9 @@ body:has(.home) {
   grid-template-columns: minmax(0, 1fr);
 }
 .home-guide__lead {
-  margin-top: 1rem;
+  margin-top: 1rem !important;
   max-width: 24rem;
-  color: var(--h-ink-soft);
+  color: var(--h-soft);
 }
 .home-guide__steps {
   list-style: none;
@@ -349,74 +414,51 @@ body:has(.home) {
   position: relative;
   padding-block: 1.5rem;
   padding-inline-start: 3.6rem;
-  border-top: 2px solid var(--h-line);
+  border-top: 1px solid var(--h-line);
   counter-increment: step;
 }
 .home-step:last-child {
-  border-bottom: 2px solid var(--h-line);
+  border-bottom: 1px solid var(--h-line);
 }
 .home-step::before {
   content: counter(step);
   position: absolute;
   inset-inline-start: 0;
-  top: 1.35rem;
-  font-family: var(--h-font-display);
-  font-size: 2.6rem;
+  top: 1.3rem;
+  font-family: var(--h-display);
+  font-size: 2.5rem;
   line-height: 1;
-  color: var(--h-blue-hover);
+  color: var(--h-accent);
 }
 .home-step h3 {
-  font-size: 1.55rem;
-  line-height: 1.15;
+  font-size: 1.6rem;
 }
 .home-step p {
-  margin-top: 0.5rem;
+  margin-top: 0.5rem !important;
   max-width: 38rem;
-  color: var(--h-ink-soft);
-  font-size: 1.05rem;
-}
-.home-step__price {
-  display: block;
-  margin-top: 1rem;
-  font-family: var(--h-font-display);
-  font-size: clamp(3.4rem, 8vw, 6rem);
-  line-height: 0.95;
-}
-.home-step__price .cur {
-  font-family: var(--h-font-body);
-  font-weight: 800;
-  margin-inline-start: 0.12em;
-}
-.home-step__price small {
-  font-family: var(--h-font-body);
-  font-weight: 500;
-  font-size: 1.1rem;
-  margin-inline-start: 0.6rem;
+  color: var(--h-soft);
 }
 .home-tips {
-  margin-top: 2.5rem;
-  padding: 1.6rem clamp(1.2rem, 3vw, 2rem);
-  background: var(--h-blue);
-  color: oklch(0.99 0 0);
-  border-radius: var(--h-radius);
+  margin-top: 3rem;
 }
 .home-tips h3 {
-  font-size: 1.5rem;
-  color: oklch(0.99 0 0);
+  font-size: 1.7rem;
+  color: var(--h-accent);
 }
 .home-tips ul {
-  margin: 0.9rem 0 0;
+  margin: 1rem 0 0;
   padding-inline-start: 1.2rem;
+  list-style: disc;
   display: grid;
-  gap: 0.45rem;
-  font-size: 1.05rem;
+  gap: 0.55rem;
+  color: var(--h-soft);
 }
-.home-guide__cta {
-  margin-top: 2.5rem;
+.home-tips li::marker {
+  color: var(--h-accent);
 }
 @media (min-width: 900px) {
   .home-guide__grid {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2.2fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 2.1fr);
     gap: 3rem;
   }
   .home-guide__head {
@@ -426,11 +468,43 @@ body:has(.home) {
   }
 }
 
+/* ---------- מחיר ---------- */
+.home-price {
+  text-align: center;
+  padding-block: clamp(4rem, 9vw, 8rem) !important;
+}
+.home-price__big {
+  font-family: var(--h-display);
+  font-weight: 900;
+  font-size: clamp(5rem, 10vw, 7.75rem);
+  line-height: 1;
+  color: var(--h-accent);
+}
+.home-price__big .cur {
+  font-weight: 700;
+}
+.home-price__big small {
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 500;
+  color: var(--h-white);
+  margin-inline-start: 0.6rem;
+}
+.home-price__text {
+  margin-block: 1.1rem 1.9rem !important;
+  font-size: 1.2rem;
+}
+
 /* ---------- פוטר ---------- */
 .home-footer {
-  background: var(--h-deep);
-  color: var(--h-ink-soft);
+  color: var(--h-soft);
   padding-block: 2.2rem;
+  background: linear-gradient(rgb(var(--h-base-rgb) / 0), rgb(var(--h-base-rgb) / 0.78) 35%);
+}
+@media (max-width: 759px) {
+  /* מקום לכפתור הנגישות הצף, כדי שלא יכסה את הקישורים */
+  .home-footer {
+    padding-bottom: 5.5rem;
+  }
 }
 .home-footer__inner {
   display: flex;
@@ -440,6 +514,11 @@ body:has(.home) {
   gap: 1rem 2rem;
   font-size: 1rem;
 }
+.home-footer__links {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
 .home-footer a {
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -447,24 +526,15 @@ body:has(.home) {
 .home-footer a:hover {
   text-decoration: none;
 }
-.home-footer a {
-  color: var(--h-ink);
-}
-.home-footer__links {
-  display: flex;
-  gap: 1.5rem;
-  flex-wrap: wrap;
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .home * {
-    scroll-behavior: auto !important;
+  .home-shop {
+    animation: none;
   }
-}
-html:has(.home) {
-  scroll-behavior: smooth;
-}
-@media (prefers-reduced-motion: reduce) {
+  .home-btn,
+  .home-window {
+    transition: none;
+  }
   html:has(.home) {
     scroll-behavior: auto;
   }

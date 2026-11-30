@@ -69,13 +69,13 @@ export default function HomeNavActions() {
         href="/login?mode=signup"
         className="home-btn"
       >
-        צור חשבון חינם
+        הרשמה בחינם
       </Link>
       <Link
         href="/login"
         className="home-nav-link home-nav-link--hide"
       >
-        התחבר
+        התחברות
       </Link>
     </div>
   );

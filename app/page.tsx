@@ -1,51 +1,48 @@
+import type { Viewport } from 'next';
 import Link from 'next/link';
+import { Assistant } from 'next/font/google';
 import HomeNavActions from '@/app/components/HomeNavActions';
 import Logo from '@/app/components/Logo';
 import './home.css';
 
+const bodyFont = Assistant({ subsets: ['hebrew', 'latin'], weight: ['400', '600', '700'], variable: '--font-home-body' });
+
+export const viewport: Viewport = { themeColor: '#03100b', width: 'device-width', initialScale: 1 };
+
 const SHOPS = [
-  {
-    href: '/demo/salon',
-    img: '/home/salon.jpg',
-    alt: 'אתר הדוגמה של מספרה: כותרת, תמונה וכפתור לקביעת תור',
-    title: 'מספרה ועיצוב שיער',
-    text: 'תמונות אווירה איכותיות, רשימת טיפולים וקביעת תורים אונליין.',
-  },
   {
     href: '/demo/lawyer',
     img: '/home/lawyer.jpg',
     alt: 'אתר הדוגמה של משרד עורכי דין: כותרת בסריף ותמונה כהה',
     title: 'משרד עורכי דין',
-    text: 'עיצוב יוקרתי ונקי, פירוט תחומי התמחות ויצירת קשר מיידית לייעוץ.',
+    text: 'תחומי התמחות ופגישת ייעוץ',
+  },
+  {
+    href: '/demo/salon',
+    img: '/home/salon.jpg',
+    alt: 'אתר הדוגמה של מספרה: כותרת, תמונה וכפתור לקביעת תור',
+    title: 'מספרה',
+    text: 'טיפולים, מחירים וקביעת תור',
   },
   {
     href: '/demo/home-services',
     img: '/home/home-services.jpg',
     alt: 'אתר הדוגמה של שיפוצים: כותרת בולטת ותמונת חדר רחצה',
-    title: 'שירותים לבית ושיפוצים',
-    text: 'הצגת השירות, מחירון וקליטת פניות מהירה ישר מהשטח.',
+    title: 'שיפוצים',
+    text: 'עבודות, שירותים ופנייה בוואטסאפ',
   },
 ];
 
 const STEPS = [
-  {
-    title: 'מספרים על העסק',
-    text: 'מקלידים משפט אחד או שניים על העסק, השירותים שאתה נותן ואיפה אתה נמצא. זהו, זה כל מה שאנחנו צריכים.',
-  },
-  {
-    title: 'ה-AI נכנס לפעולה',
-    text: 'המערכת שלנו כותבת תוכן שיווקי, מוצאת תמונות מדהימות ויוקרתיות, ומעצבת הכל לאתר מודרני בשניות בודדות.',
-  },
-  {
-    title: 'האתר באוויר (ולידים!)',
-    text: 'מקבלים אתר מוכן הכולל מחירון, אזור שירות, וכפתור חיבור ישיר לוואטסאפ שלך כדי להתחיל לקבל פניות מיד.',
-  },
+  { title: 'כותבים', text: 'כמה מילים על העסק, השירותים והאזור.' },
+  { title: 'מתקנים', text: 'משנים טקסטים, מחירים, תמונות וצבע ישר באתר.' },
+  { title: 'מפרסמים', text: 'מקבלים קישור ושולחים ללקוחות בוואטסאפ.' },
 ];
 
 const GUIDE = [
   {
     title: 'נכנסים וצוללים ישר פנימה',
-    text: 'לוחצים על "צור אתר בחינם עכשיו". אפשר ליצור ולערוך את האתר בלי לשלם. תשלום נדרש רק ברגע הפרסום.',
+    text: 'לוחצים על "צרו אתר בחינם". אפשר ליצור ולערוך את האתר בלי לשלם. תשלום נדרש רק ברגע הפרסום.',
   },
   {
     title: 'מתארים את העסק',
@@ -66,7 +63,6 @@ const GUIDE = [
   {
     title: 'מפרסמים ומקבלים קישור',
     text: 'המנוי עולה 29 ₪ לחודש בתשלום מאובטח דרך PayPal, ואפשר לבטל בכל רגע. מיד אחרי התשלום האתר באוויר ומקבלים קישור לשלוח ללקוחות, לשים בביו באינסטגרם או בסטטוס בוואטסאפ.',
-    price: true,
   },
   {
     title: 'מנהלים מהדשבורד',
@@ -83,71 +79,66 @@ const TIPS = [
 
 export default function HomePage() {
   return (
-    <div dir="rtl" className="home">
-      {/* ניווט */}
-      <div className="home-wrap">
-        <nav className="home-nav" aria-label="ניווט ראשי">
-          <Link href="/" aria-label="Opnyx, דף הבית">
-            <Logo size={36} />
-          </Link>
+    <div dir="rtl" className={`home ${bodyFont.variable}`}>
+      {/* פתיחה וחלונות ראווה, על ציור אחד */}
+      <div className="home-top">
+        <div className="home-wrap">
+          <nav className="home-nav" aria-label="ניווט ראשי">
+            <Link href="/" aria-label="Opnyx, דף הבית">
+              <Logo size={34} accent="var(--h-accent)" />
+            </Link>
 
-          <div className="home-nav__links">
-            <a href="#how-it-works">איך זה עובד?</a>
-            <a href="#templates">דוגמאות לאתרים</a>
-            <a href="#guide">מדריך</a>
-            <Link href="/terms">תקנון</Link>
+            <div className="home-nav__links">
+              <a href="#how-it-works">איך זה עובד</a>
+              <a href="#templates">דוגמאות</a>
+              <a href="#guide">מדריך</a>
+              <Link href="/terms">תקנון</Link>
+            </div>
+
+            <HomeNavActions />
+          </nav>
+
+          <header className="home-hero home-shade">
+            <h1>לכל עסק מגיע חלון ראווה</h1>
+            <p className="home-hero__sub">כותבים כמה מילים, ומקבלים אתר עם קביעת תורים.</p>
+            <div className="home-actions">
+              <Link href="/create" className="home-btn home-btn--lg">
+                צרו אתר בחינם
+              </Link>
+              <span className="home-hero__note">29 ₪ לחודש רק כשמפרסמים</span>
+            </div>
+          </header>
+        </div>
+
+        {/* אתרי דוגמה אמיתיים */}
+        <section id="templates" className="home-street" aria-labelledby="templates-title">
+          <h2 id="templates-title" className="home-sr">אתרי דוגמה</h2>
+          <div className="home-wrap home-street__row">
+            {SHOPS.map((shop) => (
+              <Link key={shop.href} href={shop.href} className="home-shop">
+                <span className="home-window">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={shop.img} alt={shop.alt} width={560} height={1120} />
+                </span>
+                <span className="home-shop__text home-shade">
+                  <span className="home-shop__title">{shop.title}</span>
+                  <span className="home-shop__desc">{shop.text}</span>
+                  <span className="home-shop__go">לצפייה באתר הדוגמה</span>
+                </span>
+              </Link>
+            ))}
           </div>
-
-          <HomeNavActions />
-        </nav>
+        </section>
       </div>
 
       <main>
-        {/* פתיחה */}
-        <div className="home-wrap home-hero">
-          <h1>האתר של העסק שלך, מוכן ב-10 שניות.</h1>
-          <p className="home-hero__sub">
-            למה לשלם אלפי שקלים ולחכות חודשים? פשוט תגיד לבינה המלאכותית שלנו מה העסק שלך, ותקבל אתר מעוצב, מהיר ומוכן להביא לקוחות.
-          </p>
-          <div className="home-actions">
-            <Link href="/create" className="home-btn home-btn--lg">
-              צור אתר בחינם עכשיו
-            </Link>
-            <a href="#how-it-works" className="home-textlink">
-              איך זה עובד?
-            </a>
-          </div>
-        </div>
-
-        {/* רחוב החנויות: אתרי דוגמה אמיתיים */}
-        <section id="templates" className="home-street">
-          <div className="home-wrap home-street__grid">
-            <div>
-              <h2>דוגמאות לאתרים שנוצרו בשניות</h2>
-              <p className="home-street__lead">ה-AI שלנו מתאים את העיצוב והתמונות בדיוק למקצוע שלך.</p>
-            </div>
-            <div className="home-street__row">
-              {SHOPS.map((shop) => (
-                <Link key={shop.href} href={shop.href} className="home-shop">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={shop.img} alt={shop.alt} width={560} height={1120} className="home-shop__img" loading="lazy" />
-                  <h3>{shop.title}</h3>
-                  <p>{shop.text}</p>
-                  <span className="home-shop__go">צפה באתר הדוגמה</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-
         {/* איך זה עובד */}
         <section id="how-it-works" className="home-how">
-          <div className="home-wrap">
-            <h2>איך זה עובד? ב-3 שלבים פשוטים</h2>
+          <div className="home-wrap home-shade">
+            <h2>שלושה צעדים עד אתר באוויר</h2>
             <ol className="home-how__list">
-              {STEPS.map((step, i) => (
-                <li key={step.title} className="home-how__item">
-                  <span className="home-how__n" aria-hidden="true">{i + 1}</span>
+              {STEPS.map((step) => (
+                <li key={step.title}>
                   <h3>{step.title}</h3>
                   <p>{step.text}</p>
                 </li>
@@ -162,11 +153,6 @@ export default function HomePage() {
             <div className="home-guide__head">
               <h2>מדריך: איך יוצרים אתר לעסק</h2>
               <p className="home-guide__lead">מההרשמה ועד אתר חי עם קישור ללקוחות. לוקח כמה דקות.</p>
-              <div className="home-guide__cta">
-                <Link href="/create" className="home-btn home-btn--lg">
-                  מתחילים ליצור את האתר
-                </Link>
-              </div>
             </div>
 
             <div>
@@ -175,11 +161,6 @@ export default function HomePage() {
                   <li key={step.title} className="home-step">
                     <h3>{step.title}</h3>
                     <p>{step.text}</p>
-                    {step.price && (
-                      <span className="home-step__price" aria-hidden="true">
-                        29<span className="cur">₪</span><small>לחודש</small>
-                      </span>
-                    )}
                   </li>
                 ))}
               </ol>
@@ -197,16 +178,32 @@ export default function HomePage() {
         </section>
       </main>
 
-      {/* פוטר */}
-      <footer className="home-footer">
-        <div className="home-wrap home-footer__inner">
-          <p>© 2026 Opnyx. כל הזכויות שמורות.</p>
-          <div className="home-footer__links">
-            <Link href="/terms">תקנון ותנאי שימוש</Link>
-            <Link href="/login">התחברות</Link>
+      {/* מחיר ופוטר, על ציור אחד */}
+      <div className="home-end">
+        <section className="home-price" aria-label="מחיר">
+          <div className="home-wrap home-shade">
+            <p className="home-price__big">
+              {/* הרווח חשוב: בלעדיו הדפדפן מציג את סימן השקל בצד הלא נכון */}
+              29 <span className="cur">₪</span>
+              <small>לחודש</small>
+            </p>
+            <p className="home-price__text">ליצור ולערוך בחינם. משלמים רק כשמפרסמים, ומבטלים מתי שרוצים.</p>
+            <Link href="/create" className="home-btn home-btn--lg">
+              צרו אתר בחינם
+            </Link>
           </div>
-        </div>
-      </footer>
+        </section>
+
+        <footer className="home-footer">
+          <div className="home-wrap home-footer__inner">
+            <p>© 2026 Opnyx. כל הזכויות שמורות.</p>
+            <div className="home-footer__links">
+              <Link href="/terms">תקנון ותנאי שימוש</Link>
+              <Link href="/login">התחברות</Link>
+            </div>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }
