@@ -26,7 +26,7 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/home/salon.jpg" alt="" width={560} height={1120} className="auth-panel-img" />
         <div>
-          <h2>האתר של העסק שלך, מוכן ב-10 שניות.</h2>
+          <h2>לכל עסק מגיע חלון ראווה</h2>
           <p>ה-AI שלנו מתאים את העיצוב והתמונות בדיוק למקצוע שלך.</p>
         </div>
       </aside>

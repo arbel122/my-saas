@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'Opnyx - מחולל אתרים לעסקים',
     short_name: 'Opnyx',
-    description: 'צור אתר מקצועי לעסק שלך תוך 2 דקות',
+    description: 'אתר לעסק שלך, עם קביעת תורים',
     lang: 'he',
     dir: 'rtl',
     start_url: '/dashboard',
