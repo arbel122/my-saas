@@ -360,16 +360,6 @@ body:has(.ui) {
     padding: 3rem var(--u-gutter);
     min-height: 100vh;
   }
-  .auth-panel-img {
-    display: block;
-    width: auto;
-    max-width: 100%;
-    height: min(58vh, 560px);
-    margin-inline: auto;
-    border: 3px solid var(--u-blue);
-    border-radius: var(--u-radius);
-    background: var(--u-deep);
-  }
   .auth-panel h2 {
     font-size: clamp(1.8rem, 2.6vw, 2.4rem);
     line-height: 1.1;
@@ -628,4 +618,104 @@ body:has(.ui) {
   .ui-btn:active {
     transform: none;
   }
+}
+
+/* ---------- דפי הכניסה בעיצוב הירוק של דף הבית ---------- */
+/* waive: painted gradient background, because the owner asked for shades of one colour blended like paint */
+/* שאר דפי ה-ui (מחירים, תשלום, חשבון) נשארים בכחול: הצבעים כאן חלים רק על .auth */
+.ui.auth {
+  --u-sun: #03100b;
+  --u-ink: #fbfaf6;
+  --u-soft: #cfe0d4;
+  --u-paper: #0a2a1d;
+  --u-deep: #020b07;
+  --u-blue: #e9d49a; /* צבע ההדגשה: זהב בהיר (השם נשאר מהגרסה הכחולה) */
+  --u-blue-hover: #f3e3b4;
+  --u-line: rgb(233 212 154 / 0.34);
+  --u-on-blue: #03100b;
+  --u-radius: 4px;
+  --u-font-display: var(--font-serif-he), 'Frank Ruhl Libre', serif;
+  --u-font-body: var(--font-home-body), 'Arial Hebrew', sans-serif;
+}
+.ui.auth :where(h1, h2) {
+  font-weight: 700;
+  letter-spacing: normal;
+}
+.ui.auth h1 {
+  font-weight: 900;
+}
+.ui.auth .ui-spin:not(.ui-spin--blue) {
+  border-color: rgb(3 16 11 / 0.25);
+  border-top-color: var(--u-on-blue);
+}
+/* בטלפון אין לוח צד, ולכן ציור עדין מופיע בתחתית הדף מאחורי הטופס */
+.auth .auth-main {
+  background:
+    linear-gradient(var(--u-sun) 35%, rgb(3 16 11 / 0.62)),
+    var(--u-sun) url('/home/paint-end-tall.webp') center bottom / cover no-repeat;
+}
+.auth-window {
+  display: block;
+}
+@media (min-width: 900px) {
+  .auth .auth-main {
+    background: var(--u-sun);
+  }
+  .ui.auth .auth-panel {
+    background: var(--u-sun) url('/home/paint-top-tall.webp') center / cover no-repeat;
+  }
+  .auth-window {
+    position: relative;
+    z-index: 1; /* ההצללה של הכתוב לא תכסה את החלון */
+    width: min(100%, 360px, 46vh);
+    margin-inline: auto;
+    aspect-ratio: 3 / 3.86;
+    overflow: hidden;
+    border: 8px solid var(--u-ink);
+    outline: 2px solid var(--u-blue);
+    outline-offset: 5px;
+    border-radius: 999px 999px 4px 4px;
+    background: var(--u-ink);
+    box-shadow: 0 34px 60px -28px rgb(0 0 0 / 0.7);
+  }
+  /* מציג את אזור הפתיחה של אתר הדוגמה בתוך הקשת, כמו בדף הבית */
+  .auth-window img {
+    display: block;
+    width: 113%;
+    max-width: none;
+    height: auto;
+    margin-inline: -6.5%;
+    transform: translateY(-10.4%);
+  }
+  .auth-panel-text {
+    position: relative;
+    isolation: isolate;
+  }
+  .auth-panel-text p {
+    margin-top: 0.6rem;
+  }
+  /* הצללה רכה מאחורי הכתוב שעל הציור */
+  .auth-panel-text::before {
+    content: '';
+    position: absolute;
+    inset: -0.75rem 0;
+    z-index: -1;
+    border-radius: 48px;
+    background: rgb(3 16 11 / 0.75);
+    filter: blur(28px);
+    pointer-events: none;
+  }
+}
+/* פס העוגיות וכפתור הנגישות בצבעי הדף */
+html:has(.ui.auth) .consent {
+  --c-paper: #0a2a1d;
+  --c-ink: #fbfaf6;
+  --c-soft: #e3efe4;
+  --c-line: rgb(233 212 154 / 0.38);
+  --c-blue: #e9d49a;
+  --c-blue-hover: #f3e3b4;
+  --c-on-blue: #03100b;
+}
+html:has(.ui.auth) .consent-ok {
+  border-radius: 4px;
 }

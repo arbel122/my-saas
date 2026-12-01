@@ -1,11 +1,9 @@
 import type { Viewport } from 'next';
 import Link from 'next/link';
-import { Assistant } from 'next/font/google';
 import HomeNavActions from '@/app/components/HomeNavActions';
 import Logo from '@/app/components/Logo';
 import './home.css';
-
-const bodyFont = Assistant({ subsets: ['hebrew', 'latin'], weight: ['400', '600', '700'], variable: '--font-home-body' });
+import { homeBodyFont } from './fonts';
 
 export const viewport: Viewport = { themeColor: '#03100b', width: 'device-width', initialScale: 1 };
 
@@ -79,7 +77,7 @@ const TIPS = [
 
 export default function HomePage() {
   return (
-    <div dir="rtl" className={`home ${bodyFont.variable}`}>
+    <div dir="rtl" className={`home ${homeBodyFont.variable}`}>
       {/* פתיחה וחלונות ראווה, על ציור אחד */}
       <div className="home-top">
         <div className="home-wrap">
