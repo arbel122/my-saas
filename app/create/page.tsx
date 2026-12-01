@@ -16,7 +16,7 @@ import CatalogEditor from '@/app/components/CatalogEditor';
 import ServiceWizard, { type NewService } from '@/app/components/ServiceWizard';
 import BookingModal from '@/app/components/BookingModal';
 import ServicePricesStep, { type PriceRow } from '@/app/components/ServicePricesStep';
-import { DEFAULT_SCHEDULE, formatSchedule, getClosures, getSchedule, toMinutes, type Schedule } from '@/app/utils/schedule';
+import { DEFAULT_SCHEDULE, formatSchedule, getClosures, getOverrides, getSchedule, toMinutes, type Schedule } from '@/app/utils/schedule';
 
 export default function CreatePage() {
   const [formData, setFormData] = useState({
@@ -627,9 +627,10 @@ export default function CreatePage() {
           <ScheduleEditor
             schedule={getSchedule(siteData)}
             closures={getClosures(siteData)}
+            overrides={getOverrides(siteData)}
             onClose={() => setIsHoursModalOpen(false)}
-            onSave={(schedule, closures) => {
-              updateFields({ schedule, closures, workingHours: formatSchedule(schedule) });
+            onSave={(schedule, closures, overrides) => {
+              updateFields({ schedule, closures, overrides, workingHours: formatSchedule(schedule) });
               setIsHoursModalOpen(false);
             }}
           />

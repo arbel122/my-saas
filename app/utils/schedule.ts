@@ -1,7 +1,14 @@
 // לוגיקת שעות פעילות וחלונות תור. קוד טהור, משותף לשרת ולדפדפן.
 
-export type Schedule = { days: number[]; open: string; close: string };
-export type Closure = { date: string; from?: string; to?: string };
+export type DayHours = { open: string; close: string };
+// open/close: שעות ברירת המחדל. perDay: שעות אחרות ליום מסוים בשבוע (למשל שישי עד 13:00), לפי מספר היום (0 = ראשון).
+export type Schedule = { days: number[]; open: string; close: string; perDay?: Record<string, DayHours> };
+// date בלבד = כל היום. date + until = תקופה (חופשה). date + from + to = חלק מהיום.
+export type Closure = { date: string; until?: string; from?: string; to?: string };
+// שעות פעילות אחרות בתאריך מסוים. אפשר גם לפתוח ביום שבדרך כלל סגור.
+export type DayOverride = { date: string; open: string; close: string };
+
+export const MAX_CLOSURES = 100;
 
 export const DEFAULT_SCHEDULE: Schedule = { days: [0, 1, 2, 3, 4], open: '09:00', close: '19:00' };
 export const SLOT_STEP_MIN = 30;
@@ -48,20 +55,62 @@ export function getSchedule(content: unknown): Schedule {
   const close = typeof raw.close === 'string' && TIME_RE.test(raw.close) ? raw.close : DEFAULT_SCHEDULE.close;
 
   if (days.length === 0 || toMinutes(open) >= toMinutes(close)) return DEFAULT_SCHEDULE;
-  return { days, open, close };
+
+  // שעות לפי יום בשבוע: רק לימים פעילים, ורק אם השעות תקינות ושונות מברירת המחדל
+  const perDay: Record<string, DayHours> = {};
+  const rawPer = (raw as { perDay?: unknown }).perDay;
+  if (rawPer && typeof rawPer === 'object') {
+    for (const d of days) {
+      const h = (rawPer as Record<string, Partial<DayHours> | undefined>)[String(d)];
+      if (h && typeof h.open === 'string' && typeof h.close === 'string' && TIME_RE.test(h.open) && TIME_RE.test(h.close) && toMinutes(h.open) < toMinutes(h.close) && (h.open !== open || h.close !== close)) {
+        perDay[String(d)] = { open: h.open, close: h.close };
+      }
+    }
+  }
+  return Object.keys(perDay).length ? { days, open, close, perDay } : { days, open, close };
+}
+
+// השעות של יום בשבוע (0 = ראשון), או null אם העסק לא פעיל בו
+export function hoursForDay(schedule: Schedule, day: number): DayHours | null {
+  if (!schedule.days.includes(day)) return null;
+  return schedule.perDay?.[String(day)] ?? { open: schedule.open, close: schedule.close };
 }
 
 export function getClosures(content: unknown): Closure[] {
   const raw = (content as { closures?: unknown } | null)?.closures;
   if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (c): c is Closure =>
-      !!c &&
-      typeof c.date === 'string' &&
-      DATE_RE.test(c.date) &&
-      (c.from === undefined || c.from === '' || TIME_RE.test(c.from)) &&
-      (c.to === undefined || c.to === '' || TIME_RE.test(c.to))
-  );
+  return raw
+    .filter(
+      (c): c is Closure =>
+        !!c &&
+        typeof c.date === 'string' &&
+        DATE_RE.test(c.date) &&
+        (c.until === undefined || c.until === '' || (typeof c.until === 'string' && DATE_RE.test(c.until) && c.until >= c.date)) &&
+        (c.from === undefined || c.from === '' || TIME_RE.test(c.from)) &&
+        (c.to === undefined || c.to === '' || TIME_RE.test(c.to))
+    )
+    .map((c) => ({ date: c.date, ...(c.until && c.until !== c.date ? { until: c.until } : {}), ...(c.from && c.to && !c.until ? { from: c.from, to: c.to } : {}) }))
+    .slice(0, MAX_CLOSURES);
+}
+
+export function getOverrides(content: unknown): DayOverride[] {
+  const raw = (content as { overrides?: unknown } | null)?.overrides;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (o): o is DayOverride =>
+        !!o && typeof o.date === 'string' && DATE_RE.test(o.date) && typeof o.open === 'string' && TIME_RE.test(o.open) && typeof o.close === 'string' && TIME_RE.test(o.close) && toMinutes(o.open) < toMinutes(o.close)
+    )
+    .map((o) => ({ date: o.date, open: o.open, close: o.close }))
+    .slice(0, MAX_CLOSURES);
+}
+
+// האם התאריך נסגר כל היום (סגירה ליום אחד או לתקופה)
+export function isClosedAllDay(content: unknown, date: string): boolean {
+  return getClosures(content).some((c) => {
+    if (c.from && c.to) return false;
+    return date >= c.date && date <= (c.until ?? c.date);
+  });
 }
 
 export function isBookingEnabled(content: unknown): boolean {
@@ -73,17 +122,28 @@ export function dayOfWeek(date: string): number {
   return new Date(`${date}T00:00:00Z`).getUTCDay();
 }
 
-// "ימים א'-ה': 09:00 - 19:00"
+// "ימים א'-ה': 09:00 - 19:00". ימים עם שעות שונות מופיעים בנפרד: "ימים א'-ה': 09:00 - 19:00, ימים ו': 09:00 - 13:00"
 export function formatSchedule(schedule: Schedule): string {
-  const runs: string[] = [];
-  let i = 0;
-  while (i < schedule.days.length) {
-    let j = i;
-    while (j + 1 < schedule.days.length && schedule.days[j + 1] === schedule.days[j] + 1) j++;
-    runs.push(j - i >= 2 ? `${DAY_NAMES[schedule.days[i]]}-${DAY_NAMES[schedule.days[j]]}` : schedule.days.slice(i, j + 1).map((d) => DAY_NAMES[d]).join(', '));
-    i = j + 1;
+  const groups = new Map<string, number[]>();
+  for (const d of schedule.days) {
+    const h = hoursForDay(schedule, d) as DayHours;
+    const key = `${h.open} - ${h.close}`;
+    groups.set(key, [...(groups.get(key) ?? []), d]);
   }
-  return `ימים ${runs.join(', ')}: ${schedule.open} - ${schedule.close}`;
+  const describe = (days: number[]) => {
+    const runs: string[] = [];
+    let i = 0;
+    while (i < days.length) {
+      let j = i;
+      while (j + 1 < days.length && days[j + 1] === days[j] + 1) j++;
+      runs.push(j - i >= 2 ? `${DAY_NAMES[days[i]]}-${DAY_NAMES[days[j]]}` : days.slice(i, j + 1).map((d) => DAY_NAMES[d]).join(', '));
+      i = j + 1;
+    }
+    return runs.join(', ');
+  };
+  // הקבוצה הגדולה ראשונה
+  const ordered = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[1][0] - b[1][0]);
+  return ordered.map(([hours, days]) => `ימים ${describe(days)}: ${hours}`).join(', ');
 }
 
 // התאריך והשעה עכשיו בישראל, בלי תלות באזור הזמן של השרת.
@@ -110,19 +170,24 @@ export function hasStarted(startsAt?: string | null): boolean {
 
 // כל שעות ההתחלה האפשריות ביום נתון לפי השעות והחריגות, לפני בדיקת תורים תפוסים.
 export function generateSlots(content: unknown, date: string, durationMin: number): string[] {
+  if (!DATE_RE.test(date)) return [];
   const schedule = getSchedule(content);
-  if (!DATE_RE.test(date) || !schedule.days.includes(dayOfWeek(date))) return [];
+  // סגירה לכל היום (או לתקופה) קודמת לכל דבר אחר
+  if (isClosedAllDay(content, date)) return [];
+  // שעות אחרות בתאריך הזה: מחליפות את שעות היום הקבועות, ומאפשרות גם לפתוח ביום שבדרך כלל סגור
+  const override = getOverrides(content).find((o) => o.date === date);
+  const hours = override ?? hoursForDay(schedule, dayOfWeek(date));
+  if (!hours) return [];
 
   const closedRanges: Array<[number, number]> = [];
   for (const closure of getClosures(content)) {
-    if (closure.date !== date) continue;
-    if (!closure.from || !closure.to) return [];
+    if (closure.date !== date || !closure.from || !closure.to) continue;
     closedRanges.push([toMinutes(closure.from), toMinutes(closure.to)]);
   }
 
   const slots: string[] = [];
-  const closeMin = toMinutes(schedule.close);
-  for (let start = toMinutes(schedule.open); start + durationMin <= closeMin; start += SLOT_STEP_MIN) {
+  const closeMin = toMinutes(hours.close);
+  for (let start = toMinutes(hours.open); start + durationMin <= closeMin; start += SLOT_STEP_MIN) {
     const end = start + durationMin;
     if (closedRanges.some(([from, to]) => start < to && end > from)) continue;
     slots.push(toTime(start));

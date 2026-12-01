@@ -46,6 +46,32 @@ export default function StaffDashboardPage() {
     load();
   }, []);
 
+  // היומן של המטפל מתרענן לבד, בלי לגעת בשאר מה שמוצג (שירותים ומוצרים שבעריכה)
+  useEffect(() => {
+    const refresh = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const auth = await getAuthHeader();
+        if (!auth) return;
+        const res = await fetch('/api/staff/me', { headers: auth });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        const fresh: Membership[] = data.memberships ?? [];
+        setMemberships((prev) => (prev ? prev.map((m) => ({ ...m, appointments: fresh.find((f) => f.staffId === m.staffId)?.appointments ?? m.appointments })) : prev));
+      } catch {
+        // ממשיכים עם מה שמוצג
+      }
+    };
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+
   const saveServices = async (m: Membership, services: string[]) => {
     setMessage('');
     const res = await fetch(`/api/staff/${m.staffId}`, {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../utils/supabase';
 import { supportWhatsappUrl } from '../utils/config';
 import Link from 'next/link';
@@ -46,6 +46,9 @@ export default function DashboardPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [qrSite, setQrSite] = useState<any>(null);
   const [customerOnly, setCustomerOnly] = useState(false);
+  const [apptNotice, setApptNotice] = useState('');
+  // התורים שהיו ביומן בטעינה הקודמת, כדי להבחין בתור חדש או בתור שבוטל
+  const knownApptIds = useRef<Set<string> | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -76,6 +79,69 @@ export default function DashboardPage() {
       setStaffList([]);
     }
   };
+
+  // טוען את התורים של האתרים. נקרא בטעינה הראשונה וגם מדי כמה שניות ברקע.
+  const loadAppointments = async (siteIds: string[]) => {
+    const { data: apptsData, error: apptsError } = await supabase
+      .from('appointments')
+      .select('*')
+      .in('site_id', siteIds)
+      .order('starts_at', { ascending: true });
+    if (apptsError) throw apptsError;
+    const rows = apptsData || [];
+
+    const now = new Date();
+    const validAppointments = rows.filter((appt: any) => {
+      if (!appt.date) return true;
+      const dateMatch = appt.date.match(/(\d{4}-\d{2}-\d{2})/);
+      const timeMatch = appt.date.match(/(\d{2}:\d{2})/);
+      if (dateMatch) {
+        const apptDateTime = new Date(`${dateMatch[1]}T${timeMatch ? timeMatch[1] : '00:00'}:00`);
+        return apptDateTime >= now;
+      }
+      return true;
+    });
+
+    // הודעה כשנקבע תור חדש או כשתור בוטל מאז הטעינה הקודמת
+    const ids = new Set<string>(rows.map((a: any) => String(a.id)));
+    const before = knownApptIds.current;
+    if (before) {
+      const added = rows.filter((a: any) => !before.has(String(a.id)));
+      const removed = [...before].filter((id) => !ids.has(id)).length;
+      if (added.length > 0) {
+        setApptNotice(`נקבע תור חדש: ${added[0].customer_name}, ${formatApptDate(added[0].date)}${added.length > 1 ? ` ועוד ${added.length - 1}` : ''}`);
+      } else if (removed > 0) {
+        setApptNotice(removed === 1 ? 'לקוח ביטל תור, והיומן התעדכן.' : `${removed} תורים בוטלו, והיומן התעדכן.`);
+      }
+    }
+    knownApptIds.current = ids;
+    setAppointments(validAppointments);
+    setAllAppointments(rows);
+  };
+
+  // היומן מתרענן לבד: כל חצי דקה כשהדף פתוח, וגם ברגע שחוזרים אליו מלשונית אחרת או מהטלפון
+  useEffect(() => {
+    if (customerOnly || sites.length === 0) return;
+    const ids = sites.map((s: any) => s.id);
+    const refresh = () => {
+      if (document.visibilityState === 'visible') loadAppointments(ids).catch(() => {});
+    };
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sites, customerOnly]);
+
+  useEffect(() => {
+    if (!apptNotice) return;
+    const timer = setTimeout(() => setApptNotice(''), 15000);
+    return () => clearTimeout(timer);
+  }, [apptNotice]);
 
   const fetchSitesAndAppointments = async () => {
     try {
@@ -113,36 +179,7 @@ export default function DashboardPage() {
       fetchReviews();
       fetchStaff();
 
-      if (userSites.length > 0) {
-        const siteIds = userSites.map((s: any) => s.id);
-        const { data: apptsData, error: apptsError } = await supabase
-          .from('appointments')
-          .select('*')
-          .in('site_id', siteIds)
-          .order('starts_at', { ascending: true });
-
-        if (apptsError) throw apptsError;
-
-        const now = new Date();
-        const validAppointments = (apptsData || []).filter((appt: any) => {
-          if (!appt.date) return true;
-          
-          const dateMatch = appt.date.match(/(\d{4}-\d{2}-\d{2})/);
-          const timeMatch = appt.date.match(/(\d{2}:\d{2})/);
-          
-          if (dateMatch) {
-            const dateStr = dateMatch[1];
-            const timeStr = timeMatch ? timeMatch[1] : '00:00';
-            const apptDateTime = new Date(`${dateStr}T${timeStr}:00`);
-            
-            return apptDateTime >= now;
-          }
-          return true;
-        });
-
-        setAppointments(validAppointments);
-        setAllAppointments(apptsData || []);
-      }
+      if (userSites.length > 0) await loadAppointments(userSites.map((s: any) => s.id));
     } catch (error: any) {
       alert('שגיאה בשליפת הנתונים: ' + error.message);
     } finally {
@@ -160,6 +197,7 @@ export default function DashboardPage() {
       setSites(sites.filter(site => site.id !== id));
       setAppointments(appointments.filter(appt => appt.site_id !== id));
       setAllAppointments(allAppointments.filter(appt => appt.site_id !== id));
+      knownApptIds.current = null;
     } catch (error: any) {
       alert('שגיאה במחיקת האתר: ' + error.message);
     }
@@ -524,12 +562,20 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          {apptNotice && (
+            <div role="status" className="mb-4 flex items-center justify-between gap-3 bg-green-50 border border-green-200 text-green-900 rounded-2xl px-4 py-3 text-sm font-bold">
+              <span>{apptNotice}</span>
+              <button type="button" onClick={() => setApptNotice('')} aria-label="סגור" className="text-green-700 px-2 text-lg">&times;</button>
+            </div>
+          )}
+
           {apptView === 'week' ? (
             <AppointmentsCalendar
               appointments={allAppointments}
               sites={sites}
               staff={staffList}
               onCancelled={(id) => {
+                knownApptIds.current?.delete(String(id));
                 setAppointments((prev) => prev.filter((a) => a.id !== id));
                 setAllAppointments((prev) => prev.filter((a) => a.id !== id));
               }}

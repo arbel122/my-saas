@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { getUserFromRequest, UUID_RE } from '@/app/utils/auth';
 import { slugBase } from '@/app/utils/slug';
+import { getClosures, getOverrides, getSchedule } from '@/app/utils/schedule';
 import { isAboutStyle, isHeadingFont, isHeroLayout, isServicesStyle, isSiteMode, isStylePreset } from '@/app/utils/site-theme';
 
 const MAX_CONTENT_BYTES = 1_000_000;
@@ -85,6 +86,11 @@ export async function POST(req: Request) {
     if (content.servicesStyle !== undefined && !isServicesStyle(content.servicesStyle)) delete content.servicesStyle;
     if (content.aboutStyle !== undefined && !isAboutStyle(content.aboutStyle)) delete content.aboutStyle;
     if (content.emailNotifications !== undefined && typeof content.emailNotifications !== 'boolean') delete content.emailNotifications;
+
+    // שעות פעילות, סגירות ושינויים חד-פעמיים: נשמרים רק ערכים תקינים, ובכמות מוגבלת
+    if (content.schedule !== undefined) content.schedule = getSchedule(content);
+    if (content.closures !== undefined) content.closures = getClosures(content);
+    if (content.overrides !== undefined) content.overrides = getOverrides(content);
     if (content.themeColor !== undefined && !(typeof content.themeColor === 'string' && /^#[0-9a-f]{6}$/i.test(content.themeColor))) {
       delete content.themeColor;
     }

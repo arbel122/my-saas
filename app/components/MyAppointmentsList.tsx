@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getAuthHeader } from '@/app/utils/auth-client';
+import { formatApptDate, reminderUrl } from '@/app/utils/reminders';
 
 type Item = {
   token: string;
   siteId: string;
   businessName: string;
+  contactPhone?: string | null;
   staffName?: string | null;
   date: string;
   reviewed: boolean;
@@ -24,6 +26,8 @@ export default function MyAppointmentsList({ siteId, themeColor = '#2563eb' }: {
   const [needsLogin, setNeedsLogin] = useState(false);
   const [busyToken, setBusyToken] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  // אחרי ביטול: קישור מוכן לשליחת הודעה לעסק בוואטסאפ
+  const [notifyUrl, setNotifyUrl] = useState('');
 
   useEffect(() => {
     async function load() {
@@ -53,6 +57,7 @@ export default function MyAppointmentsList({ siteId, themeColor = '#2563eb' }: {
     if (!confirm(`לבטל את התור: ${formatApiDate(item.date)}?`)) return;
     setBusyToken(item.token);
     setMessage('');
+    setNotifyUrl('');
     try {
       const res = await fetch(`/api/appointments/${encodeURIComponent(item.token)}`, {
         method: 'DELETE',
@@ -65,6 +70,7 @@ export default function MyAppointmentsList({ siteId, themeColor = '#2563eb' }: {
       }
       setItems((prev) => (prev ? prev.filter((i) => i.token !== item.token) : prev));
       setMessage('התור בוטל והשעה התפנתה.');
+      setNotifyUrl(reminderUrl(item.contactPhone ?? '', `שלום, ביטלתי את התור שלי ב${item.businessName} (${formatApptDate(item.date)}). תודה!`));
     } catch {
       setMessage('שגיאה בביטול התור. בדקו את החיבור ונסו שוב.');
     } finally {
@@ -88,6 +94,14 @@ export default function MyAppointmentsList({ siteId, themeColor = '#2563eb' }: {
   return (
     <div className="space-y-3">
       {message && <p className="text-sm font-bold text-blue-800 bg-blue-50 rounded-xl p-3">{message}</p>}
+      {notifyUrl && (
+        <div className="bg-green-50 border border-green-200 rounded-xl p-3 space-y-2">
+          <p className="text-sm font-bold text-green-900">כדי שהעסק יידע מיד, אפשר לשלוח לו הודעה על הביטול:</p>
+          <a href={notifyUrl} target="_blank" rel="noopener noreferrer" className="block text-center bg-[#15803d] hover:bg-[#166534] text-white font-bold py-2.5 rounded-xl">
+            שלח הודעה לעסק בוואטסאפ
+          </a>
+        </div>
+      )}
 
       {items === null ? (
         <p className="text-gray-400 text-sm">טוען את התורים...</p>

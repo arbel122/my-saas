@@ -48,8 +48,11 @@ export async function GET(req: Request) {
   }
 
   const businessNames = new Map<string, string>();
+  const businessPhones = new Map<string, string>();
   for (const s of sites ?? []) {
     businessNames.set(s.id, s.content?.businessName || s.name || 'עסק');
+    // מספר הוואטסאפ של העסק כבר מוצג בציבור באתר, והלקוח צריך אותו כדי להודיע על ביטול
+    if (typeof s.content?.contactPhone === 'string' && s.content.contactPhone.trim()) businessPhones.set(s.id, s.content.contactPhone.trim().slice(0, 30));
   }
   const reviewed = new Set((reviews ?? []).map((r) => r.appointment_id));
 
@@ -60,6 +63,7 @@ export async function GET(req: Request) {
         token: r.token,
         siteId: r.site_id,
         businessName: businessNames.get(r.site_id) ?? 'עסק',
+        contactPhone: businessPhones.get(r.site_id) ?? null,
         staffName: r.staff_id ? staffNames.get(r.staff_id) ?? null : null,
         date: r.date,
         reviewed: reviewed.has(r.id),
