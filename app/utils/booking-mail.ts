@@ -141,7 +141,9 @@ async function send(apiKey: string, siteId: string, to: string, mail: ReturnType
     if (!res.ok) {
       // רק קוד השגיאה: בלי פרטי לקוח ובלי המפתח
       const body = await res.json().catch(() => null);
-      console.error('[mail] Brevo rejected a booking e-mail:', res.status, body?.code ?? '');
+      // ההסבר של Brevo (למשל "Key not found" או "unrecognised IP address") עוזר להבין מה לתקן. בלי פרטי לקוח ובלי המפתח.
+      const reason = typeof body?.message === 'string' ? body.message.replace(/xkeysib-[w-]+/g, '[key]').slice(0, 160) : '';
+      console.error('[mail] Brevo rejected a booking e-mail:', res.status, body?.code ?? '', reason);
     }
   } catch (err) {
     console.error('[mail] booking e-mail failed:', err instanceof Error ? err.message : 'unknown error');
