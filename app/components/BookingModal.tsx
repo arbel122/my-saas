@@ -164,18 +164,25 @@ export default function BookingModal({
               {formatDate(booked.date)} בשעה {booked.time}
             </div>
 
-            {booked.emailConfirmation && (
-              <p className="text-sm text-gray-600">אישור יישלח גם למייל שלך, ותזכורת יום לפני התור. לא מוצאים? בדקו בתיקיית הספאם.</p>
-            )}
-
-            {/* הוספת התור ליומן בטלפון, כדי שהלקוח לא ישכח */}
-            <div className="flex flex-wrap justify-center gap-2">
-              <a href={`/api/calendar/${booked.token}?type=google`} target="_blank" rel="noopener noreferrer" className="bg-white border-2 border-gray-200 hover:border-gray-400 text-gray-800 font-bold text-sm px-4 py-2.5 rounded-xl">
-                הוספה ל-Google Calendar
-              </a>
-              <a href={`/api/calendar/${booked.token}`} className="bg-white border-2 border-gray-200 hover:border-gray-400 text-gray-800 font-bold text-sm px-4 py-2.5 rounded-xl">
-                הוספה ליומן (אייפון / Outlook)
-              </a>
+            {/* תזכורות: מייל יום לפני, והוספה ליומן בטלפון להתראה שעה לפני */}
+            <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 space-y-3 text-right">
+              <p className="font-extrabold text-blue-950">כדי שלא תשכחו את התור</p>
+              {booked.emailConfirmation && (
+                <p className="text-sm text-blue-900">
+                  <strong>תזכורת במייל:</strong> אישור נשלח עכשיו למייל שלכם, ותזכורת תישלח בבוקר של יום לפני התור. לא מוצאים? בדקו בתיקיית הספאם.
+                </p>
+              )}
+              <p className="text-sm text-blue-900">
+                <strong>הוספה ליומן:</strong> לחצו על אחד הכפתורים, והטלפון יזכיר לכם שעה לפני התור.
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <a href={`/api/calendar/${booked.token}?type=google`} target="_blank" rel="noopener noreferrer" className="bg-white border-2 border-blue-200 hover:border-blue-400 text-gray-800 font-bold text-sm px-4 py-2.5 rounded-xl">
+                  הוספה ל-Google Calendar
+                </a>
+                <a href={`/api/calendar/${booked.token}`} className="bg-white border-2 border-blue-200 hover:border-blue-400 text-gray-800 font-bold text-sm px-4 py-2.5 rounded-xl">
+                  הוספה ליומן (אייפון / Outlook)
+                </a>
+              </div>
             </div>
 
             {waNumber ? (
