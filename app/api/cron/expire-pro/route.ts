@@ -4,6 +4,10 @@ import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { setProStatus } from '@/app/utils/pro';
 import { getClientIp } from '@/app/utils/rate-limit';
 import { logSecurityEvent } from '@/app/utils/security-log';
+import { sendTomorrowReminders } from '@/app/utils/booking-mail';
+
+// שליחת התזכורות יכולה לקחת זמן
+export const maxDuration = 60;
 
 // השוואה בזמן קבוע, כדי שאי אפשר יהיה לנחש את הסוד לפי זמן התגובה
 function sameSecret(given: string, expected: string) {
@@ -12,8 +16,8 @@ function sameSecret(given: string, expected: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-// משימה יומית (Vercel Cron): מורידה מהאוויר אתרים של מנויים שהתקופה ששולמה להם נגמרה,
-// ומנקה רשומות ישנות של הגבלת קצב ושל יומן האבטחה.
+// משימה יומית (Vercel Cron, 03:00 UTC = בוקר בישראל): מורידה מהאוויר אתרים של מנויים שהתקופה ששולמה להם נגמרה,
+// מנקה רשומות ישנות של הגבלת קצב ושל יומן האבטחה, ושולחת ללקוחות תזכורת על התורים של מחר.
 // Vercel שולח את CRON_SECRET בכותרת Authorization, ובלעדיו הנתיב סגור.
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
@@ -42,5 +46,13 @@ export async function GET(req: Request) {
   for (const row of data ?? []) {
     await setProStatus(row.user_id, row.paypal_subscription_id, false);
   }
-  return NextResponse.json({ expired: data?.length ?? 0 });
+
+  // תזכורות: תקלה כאן לא מפילה את שאר המשימה
+  let reminders = 0;
+  try {
+    reminders = await sendTomorrowReminders();
+  } catch (err) {
+    console.error('[mail] reminders failed:', err instanceof Error ? err.message : 'unknown error');
+  }
+  return NextResponse.json({ expired: data?.length ?? 0, reminders });
 }

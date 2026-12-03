@@ -173,6 +173,7 @@ export async function POST(req: Request) {
         customerUserId: user.id,
         staffId: chosen?.id,
         date: base.date,
+        token: data.token,
       })
     );
 

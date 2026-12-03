@@ -120,6 +120,15 @@ export default function MyAppointmentsList({ siteId, themeColor = '#2563eb' }: {
                 {item.staffName && <p className="text-sm text-gray-500">אצל {item.staffName}</p>}
               </div>
 
+              {item.canCancel && (
+                <p className="text-sm text-gray-600">
+                  הוספה ליומן:{' '}
+                  <a href={`/api/calendar/${item.token}?type=google`} target="_blank" rel="noopener noreferrer" className="font-bold text-blue-700 underline underline-offset-2">Google</a>
+                  {' | '}
+                  <a href={`/api/calendar/${item.token}`} className="font-bold text-blue-700 underline underline-offset-2">אייפון / Outlook</a>
+                </p>
+              )}
+
               {item.canCancel ? (
                 <button
                   onClick={() => cancel(item)}
