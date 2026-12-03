@@ -88,7 +88,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'המועד שבחרת כבר עבר' }, { status: 400 });
     }
 
-    if (!generateSlots(site.content, date, duration).includes(time)) {
+    // שעה חוקית: לפי אורך השירות, או מיד כשתור אחר באותו יום נגמר (חפיפה עצמה נחסמת במסד)
+    const { data: dayEnds } = await supabase
+      .from('appointments')
+      .select('ends_at')
+      .eq('site_id', siteId)
+      .gte('starts_at', `${date}T00:00:00`)
+      .lt('starts_at', `${date}T23:59:59`);
+    const ends = (dayEnds ?? []).filter((r) => r.ends_at).map((r) => toMinutes(String(r.ends_at).slice(11, 16)));
+    if (!generateSlots(site.content, date, duration, ends).includes(time)) {
       return NextResponse.json({ error: 'העסק לא פעיל בשעה הזו. אנא בחרו שעה אחרת.' }, { status: 400 });
     }
 

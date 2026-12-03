@@ -11,7 +11,8 @@ export type DayOverride = { date: string; open: string; close: string };
 export const MAX_CLOSURES = 100;
 
 export const DEFAULT_SCHEDULE: Schedule = { days: [0, 1, 2, 3, 4], open: '09:00', close: '19:00' };
-export const SLOT_STEP_MIN = 30;
+// הקפיצה הקטנה ביותר בין שעות התחלה (לשירות קצר מאוד)
+export const MIN_SLOT_STEP = 15;
 
 const DAY_NAMES = ["א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ש'"];
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -168,8 +169,10 @@ export function hasStarted(startsAt?: string | null): boolean {
   return startsAt.slice(0, 19) <= `${now.date}T${toTime(now.minutes)}:00`;
 }
 
-// כל שעות ההתחלה האפשריות ביום נתון לפי השעות והחריגות, לפני בדיקת תורים תפוסים.
-export function generateSlots(content: unknown, date: string, durationMin: number): string[] {
+// כל שעות ההתחלה האפשריות ביום נתון, לפני בדיקת תורים תפוסים.
+// השעות קופצות לפי אורך השירות (שירות של 45 דקות: 09:00, 09:45, 10:30...),
+// ובנוסף אפשר להתחיל מיד כשתור אחר או סגירה נגמרים (extraStarts, בדקות), כדי שלא יישארו חורים ביומן.
+export function generateSlots(content: unknown, date: string, durationMin: number, extraStarts: number[] = []): string[] {
   if (!DATE_RE.test(date)) return [];
   const schedule = getSchedule(content);
   // סגירה לכל היום (או לתקופה) קודמת לכל דבר אחר
@@ -185,14 +188,18 @@ export function generateSlots(content: unknown, date: string, durationMin: numbe
     closedRanges.push([toMinutes(closure.from), toMinutes(closure.to)]);
   }
 
-  const slots: string[] = [];
+  const openMin = toMinutes(hours.open);
   const closeMin = toMinutes(hours.close);
-  for (let start = toMinutes(hours.open); start + durationMin <= closeMin; start += SLOT_STEP_MIN) {
-    const end = start + durationMin;
-    if (closedRanges.some(([from, to]) => start < to && end > from)) continue;
-    slots.push(toTime(start));
+  const step = Math.max(MIN_SLOT_STEP, durationMin);
+  const starts = new Set<number>();
+  for (let start = openMin; start + durationMin <= closeMin; start += step) starts.add(start);
+  for (const start of [...extraStarts, ...closedRanges.map(([, to]) => to)]) {
+    if (Number.isFinite(start) && start >= openMin && start + durationMin <= closeMin) starts.add(start);
   }
-  return slots;
+  return [...starts]
+    .sort((a, b) => a - b)
+    .filter((start) => !closedRanges.some(([from, to]) => start < to && start + durationMin > from))
+    .map(toTime);
 }
 
 // מסנן שעות שכבר עברו (אם התאריך הוא היום) ושעות שחופפות לתורים קיימים.
@@ -205,7 +212,7 @@ export function freeSlots(
   const now = israelNow();
   if (date < now.date) return [];
 
-  return generateSlots(content, date, durationMin).filter((time) => {
+  return generateSlots(content, date, durationMin, booked.map((b) => b.end)).filter((time) => {
     const start = toMinutes(time);
     const end = start + durationMin;
     if (date === now.date && start <= now.minutes) return false;
