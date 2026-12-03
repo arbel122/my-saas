@@ -78,7 +78,11 @@ export default function MyAppointmentsList({ siteId, themeColor = '#2563eb' }: {
     }
   }
 
-  const loginHref = `/login?next=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname : '/my-appointments')}`;
+  // קרובים: הקרוב ביותר ראשון. קודמים: האחרון שהיה ראשון (כך הם מגיעים מהשרת).
+  const upcoming = (items ?? []).filter((i) => i.canCancel).reverse();
+  const past = (items ?? []).filter((i) => !i.canCancel);
+
+  const loginHref =`/login?next=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname : '/my-appointments')}`;
 
   if (needsLogin) {
     return (
@@ -111,8 +115,31 @@ export default function MyAppointmentsList({ siteId, themeColor = '#2563eb' }: {
           <p className="mt-1">תורים שתקבע באתרים יישמרו כאן, בכל מכשיר שתתחבר ממנו.</p>
         </div>
       ) : (
-        <ul className="space-y-3">
-          {items.map((item) => (
+        <>
+          {upcoming.length > 0 ? (
+            <section className="space-y-3">
+              <h3 className="font-bold text-gray-900">תורים קרובים</h3>
+              <ul className="space-y-3">{upcoming.map(renderItem)}</ul>
+            </section>
+          ) : (
+            <p className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm text-gray-600">אין לך תורים קרובים.</p>
+          )}
+          {past.length > 0 && (
+            <details className="group border border-gray-200 rounded-2xl">
+              <summary className="cursor-pointer list-none flex justify-between items-center p-4 font-bold text-gray-700">
+                <span>תורים קודמים ({past.length})</span>
+                <span className="text-gray-400 transition-transform group-open:rotate-180" aria-hidden>▾</span>
+              </summary>
+              <ul className="space-y-3 px-4 pb-4">{past.map(renderItem)}</ul>
+            </details>
+          )}
+        </>
+      )}
+    </div>
+  );
+
+  function renderItem(item: Item) {
+    return (
             <li key={item.token} className="border border-gray-200 rounded-2xl p-4 space-y-3">
               <div>
                 {!siteId && <p className="text-sm text-gray-500">{item.businessName}</p>}
@@ -149,9 +176,6 @@ export default function MyAppointmentsList({ siteId, themeColor = '#2563eb' }: {
                 </a>
               )}
             </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
+    );
+  }
 }

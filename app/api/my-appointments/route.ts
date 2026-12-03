@@ -15,11 +15,15 @@ export async function GET(req: Request) {
     return NextResponse.json({ appointments: [] });
   }
 
+  // תורים שעברו לפני יותר מ־60 יום לא מוצגים (הם נשארים במערכת וביומן של העסק)
+  const cutoff = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
   const supabase = getSupabaseAdmin();
   let query = supabase
     .from('appointments')
     .select('*')
     .eq('customer_user_id', user.id)
+    .gte('starts_at', `${cutoff}T00:00:00`)
     .order('starts_at', { ascending: false })
     .limit(100);
   if (siteId) query = query.eq('site_id', siteId);
