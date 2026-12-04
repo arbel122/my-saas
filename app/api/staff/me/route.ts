@@ -3,11 +3,13 @@ import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { getUserFromRequest } from '@/app/utils/auth';
 import { israelNow } from '@/app/utils/schedule';
 import { siteServiceNames } from '@/app/utils/staff';
+import { uiT } from '@/app/utils/ui-lang';
 
 // הדשבורד של המטפל: העסקים שהוא עובד בהם, השירותים שהוא עושה, והתורים הקרובים שלו.
 export async function GET(req: Request) {
+  const t = await uiT();
   const user = await getUserFromRequest(req);
-  if (!user) return NextResponse.json({ error: 'יש להתחבר.', needsLogin: true }, { status: 401 });
+  if (!user) return NextResponse.json({ error: t('יש להתחבר.', 'Please log in.'), needsLogin: true }, { status: 401 });
 
   const supabase = getSupabaseAdmin();
   const { data: rows, error } = await supabase

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { getUserFromRequest } from '@/app/utils/auth';
 import { isRateLimited } from '@/app/utils/rate-limit';
+import { uiT } from '@/app/utils/ui-lang';
 
 const MAX_BYTES = 3 * 1024 * 1024;
 
@@ -17,28 +18,29 @@ function detectImage(bytes: Uint8Array): { ext: string; type: string } | null {
 
 // העלאת תמונה (מוצר, סיפור, תמונה ראשית) של משתמש מחובר. הקובץ נשמר תחת התיקייה של המשתמש.
 export async function POST(req: Request) {
+  const t = await uiT();
   try {
     const user = await getUserFromRequest(req);
     if (!user) {
-      return NextResponse.json({ error: 'יש להתחבר כדי להעלות תמונה.', needsLogin: true }, { status: 401 });
+      return NextResponse.json({ error: t('יש להתחבר כדי להעלות תמונה.', 'Please log in to upload an image.'), needsLogin: true }, { status: 401 });
     }
     if (await isRateLimited(`upload:${user.id}`, 40, 60 * 60 * 1000)) {
-      return NextResponse.json({ error: 'יותר מדי העלאות. נסו שוב מאוחר יותר.' }, { status: 429 });
+      return NextResponse.json({ error: t('יותר מדי העלאות. נסו שוב מאוחר יותר.', 'Too many uploads. Please try again later.') }, { status: 429 });
     }
 
     const form = await req.formData().catch(() => null);
     const file = form?.get('file');
     if (!(file instanceof File)) {
-      return NextResponse.json({ error: 'לא נבחר קובץ.' }, { status: 400 });
+      return NextResponse.json({ error: t('לא נבחר קובץ.', 'No file was chosen.') }, { status: 400 });
     }
     if (file.size === 0 || file.size > MAX_BYTES) {
-      return NextResponse.json({ error: 'התמונה גדולה מדי (עד 3MB).' }, { status: 413 });
+      return NextResponse.json({ error: t('התמונה גדולה מדי (עד 3MB).', 'The image is too large (up to 3MB).') }, { status: 413 });
     }
 
     const buffer = new Uint8Array(await file.arrayBuffer());
     const image = detectImage(buffer);
     if (!image) {
-      return NextResponse.json({ error: 'אפשר להעלות רק תמונות JPG, PNG או WebP.' }, { status: 415 });
+      return NextResponse.json({ error: t('אפשר להעלות רק תמונות JPG, PNG או WebP.', 'Only JPG, PNG or WebP images can be uploaded.') }, { status: 415 });
     }
 
     const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${image.ext}`;
@@ -50,6 +52,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ url: data.publicUrl });
   } catch (err) {
     console.error('Upload error:', err);
-    return NextResponse.json({ error: 'שגיאה בהעלאת התמונה.' }, { status: 500 });
+    return NextResponse.json({ error: t('שגיאה בהעלאת התמונה.', 'Could not upload the image.') }, { status: 500 });
   }
 }

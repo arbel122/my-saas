@@ -2,12 +2,14 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { UUID_RE, getUserFromRequest } from '@/app/utils/auth';
 import { hasStarted } from '@/app/utils/schedule';
+import { uiT } from '@/app/utils/ui-lang';
 
 // כל התורים של הלקוח המחובר (אפשר לסנן לפי אתר). מגיעים מהחשבון, לא מהמכשיר.
 export async function GET(req: Request) {
+  const t = await uiT();
   const user = await getUserFromRequest(req);
   if (!user) {
-    return NextResponse.json({ error: 'יש להתחבר כדי לראות את התורים שלך.', needsLogin: true }, { status: 401 });
+    return NextResponse.json({ error: t('יש להתחבר כדי לראות את התורים שלך.', 'Please log in to see your appointments.'), needsLogin: true }, { status: 401 });
   }
 
   const siteId = new URL(req.url).searchParams.get('siteId');
@@ -31,7 +33,7 @@ export async function GET(req: Request) {
   const { data: rows, error } = await query;
   if (error) {
     console.error('My appointments error:', error);
-    return NextResponse.json({ error: 'שגיאה בטעינת התורים' }, { status: 500 });
+    return NextResponse.json({ error: t('שגיאה בטעינת התורים', 'Could not load the appointments') }, { status: 500 });
   }
   if (!rows || rows.length === 0) {
     return NextResponse.json({ appointments: [] });

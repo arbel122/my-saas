@@ -5,6 +5,7 @@ import { slugBase } from '@/app/utils/slug';
 import { getClosures, getOverrides, getSchedule } from '@/app/utils/schedule';
 import { isAboutStyle, isHeadingFont, isHeroLayout, isServicesStyle, isSiteMode, isStylePreset } from '@/app/utils/site-theme';
 import { translationOf } from '@/app/utils/site-lang';
+import { uiT } from '@/app/utils/ui-lang';
 
 const MAX_CONTENT_BYTES = 1_000_000;
 const MAX_SITES_PER_USER = 20;
@@ -45,23 +46,24 @@ async function renameStaffServices(supabase: ReturnType<typeof getSupabaseAdmin>
 }
 
 export async function POST(req: Request) {
+  const t = await uiT();
   try {
     const user = await getUserFromRequest(req);
     if (!user) {
-      return NextResponse.json({ error: 'יש להתחבר כדי לשמור את האתר' }, { status: 401 });
+      return NextResponse.json({ error: t('יש להתחבר כדי לשמור את האתר', 'Please log in to save the site') }, { status: 401 });
     }
 
     const body = await req.json().catch(() => null);
     const { id, name, content } = body ?? {};
 
     if (!content || typeof content !== 'object' || Array.isArray(content)) {
-      return NextResponse.json({ error: 'תוכן האתר חסר או לא תקין' }, { status: 400 });
+      return NextResponse.json({ error: t('תוכן האתר חסר או לא תקין', 'The site content is missing or invalid') }, { status: 400 });
     }
     if (JSON.stringify(content).length > MAX_CONTENT_BYTES) {
-      return NextResponse.json({ error: 'האתר גדול מדי' }, { status: 413 });
+      return NextResponse.json({ error: t('האתר גדול מדי', 'The site is too large') }, { status: 413 });
     }
     if (id !== undefined && id !== null && (typeof id !== 'string' || !UUID_RE.test(id))) {
-      return NextResponse.json({ error: 'מזהה אתר לא תקין' }, { status: 400 });
+      return NextResponse.json({ error: t('מזהה אתר לא תקין', 'Invalid site ID') }, { status: 400 });
     }
 
     // תמונות מוצרים: רק מהאחסון שלנו (אחרת מסירים), כדי שאי אפשר יהיה לטעון תמונה מכתובת חיצונית שרירותית
@@ -156,7 +158,7 @@ export async function POST(req: Request) {
 
       if (error) throw error;
       if (!data || data.length === 0) {
-        return NextResponse.json({ error: 'האתר לא נמצא' }, { status: 404 });
+        return NextResponse.json({ error: t('האתר לא נמצא', 'Site not found') }, { status: 404 });
       }
       await renameStaffServices(supabase, id, existing?.content?.services, content.services);
       return NextResponse.json({ id: data[0].id });
@@ -169,7 +171,7 @@ export async function POST(req: Request) {
       .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id);
     if ((count ?? 0) >= MAX_SITES_PER_USER) {
-      return NextResponse.json({ error: 'הגעת למספר האתרים המקסימלי' }, { status: 403 });
+      return NextResponse.json({ error: t('הגעת למספר האתרים המקסימלי', 'You have reached the maximum number of sites') }, { status: 403 });
     }
 
     content.slug = await uniqueSlug(supabase, content);
@@ -184,6 +186,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ id: data.id });
   } catch (err) {
     console.error('Save site error:', err);
-    return NextResponse.json({ error: 'שגיאה בשמירת האתר' }, { status: 500 });
+    return NextResponse.json({ error: t('שגיאה בשמירת האתר', 'Could not save the site') }, { status: 500 });
   }
 }

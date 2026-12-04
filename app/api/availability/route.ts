@@ -4,13 +4,16 @@ import { UUID_RE } from '@/app/utils/auth';
 import { getClientIp, isRateLimited } from '@/app/utils/rate-limit';
 import { freeSlots, isBookingEnabled, parseDurationMinutes, toMinutes } from '@/app/utils/schedule';
 import { getActiveStaff, staffForService } from '@/app/utils/staff';
+import { uiT } from '@/app/utils/ui-lang';
 
 type ServiceItem = { name?: string; duration?: string };
 
 // שעות פנויות ביום נתון לשירות נתון, לפי שעות הפעילות, החריגות והתורים הקיימים.
 export async function GET(req: Request) {
+  // השגיאות בשפה שבה הגולש רואה את האתר (lang מחלון קביעת התור)
+  const t = await uiT(new URL(req.url).searchParams.get('lang'));
   if (await isRateLimited(`avail:${getClientIp(req)}`, 300, 60 * 60 * 1000)) {
-    return NextResponse.json({ error: 'יותר מדי בקשות' }, { status: 429 });
+    return NextResponse.json({ error: t('יותר מדי בקשות', 'Too many requests') }, { status: 429 });
   }
 
   const { searchParams } = new URL(req.url);
@@ -19,25 +22,25 @@ export async function GET(req: Request) {
   const service = searchParams.get('service') ?? '';
 
   if (!UUID_RE.test(siteId) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
+    return NextResponse.json({ error: t('בקשה לא תקינה', 'Invalid request') }, { status: 400 });
   }
 
   const supabase = getSupabaseAdmin();
   const { data: site } = await supabase.from('sites').select('content, is_pro').eq('id', siteId).maybeSingle();
   if (!site) {
-    return NextResponse.json({ error: 'האתר לא נמצא' }, { status: 404 });
+    return NextResponse.json({ error: t('האתר לא נמצא', 'Site not found') }, { status: 404 });
   }
   if (site.is_pro !== true) {
-    return NextResponse.json({ error: 'האתר עדיין לא פורסם' }, { status: 403 });
+    return NextResponse.json({ error: t('האתר עדיין לא פורסם', 'The site is not published yet') }, { status: 403 });
   }
   if (!isBookingEnabled(site.content)) {
-    return NextResponse.json({ error: 'קביעת תורים לא פעילה באתר הזה' }, { status: 403 });
+    return NextResponse.json({ error: t('קביעת תורים לא פעילה באתר הזה', 'Booking is not available on this site') }, { status: 403 });
   }
 
   const services: ServiceItem[] = Array.isArray(site.content?.services) ? site.content.services : [];
   const selected = services.find((s) => s.name === service);
   if (!selected) {
-    return NextResponse.json({ error: 'שירות לא נמצא' }, { status: 400 });
+    return NextResponse.json({ error: t('שירות לא נמצא', 'Service not found') }, { status: 400 });
   }
   const duration = parseDurationMinutes(selected.duration);
 
@@ -53,7 +56,7 @@ export async function GET(req: Request) {
     const staffId = searchParams.get('staffId') ?? '';
     if (staffId && staffId !== 'any') candidates = candidates.filter((s) => s.id === staffId);
     if (candidates.length === 0) {
-      return NextResponse.json({ error: 'אין מטפל שעושה את השירות הזה' }, { status: 400 });
+      return NextResponse.json({ error: t('אין מטפל שעושה את השירות הזה', 'No staff member offers this service') }, { status: 400 });
     }
 
     const { data: rows } = await supabase

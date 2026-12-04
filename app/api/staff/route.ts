@@ -2,11 +2,13 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { UUID_RE, getUserFromRequest } from '@/app/utils/auth';
 import { MAX_STAFF_PER_SITE, cleanStaffName, cleanStaffServices } from '@/app/utils/staff';
+import { uiT } from '@/app/utils/ui-lang';
 
 // כל המטפלים באתרים של בעל העסק המחובר (כולל קישורי ההזמנה), לניהול הצוות בדשבורד.
 export async function GET(req: Request) {
+  const t = await uiT();
   const user = await getUserFromRequest(req);
-  if (!user) return NextResponse.json({ error: 'יש להתחבר.' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: t('יש להתחבר.', 'Please log in.') }, { status: 401 });
 
   const supabase = getSupabaseAdmin();
   const { data: sites } = await supabase.from('sites').select('id').eq('user_id', user.id);
@@ -35,27 +37,28 @@ export async function GET(req: Request) {
 
 // הוספת מטפל והזמנה: נוצר קישור שבעל העסק שולח למטפל (למשל בוואטסאפ).
 export async function POST(req: Request) {
+  const t = await uiT();
   try {
     const user = await getUserFromRequest(req);
-    if (!user) return NextResponse.json({ error: 'יש להתחבר.' }, { status: 401 });
+    if (!user) return NextResponse.json({ error: t('יש להתחבר.', 'Please log in.') }, { status: 401 });
 
     const body = await req.json().catch(() => null);
     const siteId = body?.siteId;
     const name = cleanStaffName(body?.name);
     if (typeof siteId !== 'string' || !UUID_RE.test(siteId)) {
-      return NextResponse.json({ error: 'אתר לא תקין' }, { status: 400 });
+      return NextResponse.json({ error: t('אתר לא תקין', 'Invalid site') }, { status: 400 });
     }
     if (name.length < 2) {
-      return NextResponse.json({ error: 'נא לכתוב שם למטפל.' }, { status: 400 });
+      return NextResponse.json({ error: t('נא לכתוב שם למטפל.', 'Please write a name for the staff member.') }, { status: 400 });
     }
 
     const supabase = getSupabaseAdmin();
     const { data: site } = await supabase.from('sites').select('id, content').eq('id', siteId).eq('user_id', user.id).maybeSingle();
-    if (!site) return NextResponse.json({ error: 'האתר לא נמצא' }, { status: 404 });
+    if (!site) return NextResponse.json({ error: t('האתר לא נמצא', 'Site not found') }, { status: 404 });
 
     const { count } = await supabase.from('site_staff').select('id', { count: 'exact', head: true }).eq('site_id', siteId);
     if ((count ?? 0) >= MAX_STAFF_PER_SITE) {
-      return NextResponse.json({ error: 'הגעת למספר המטפלים המקסימלי.' }, { status: 403 });
+      return NextResponse.json({ error: t('הגעת למספר המטפלים המקסימלי.', 'You have reached the maximum number of staff members.') }, { status: 403 });
     }
 
     const { data, error } = await supabase
@@ -70,6 +73,6 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     console.error('Add staff error:', err);
-    return NextResponse.json({ error: 'שגיאה בהוספת המטפל. ודאו שהצוות הופעל (הרצת ה-SQL).' }, { status: 500 });
+    return NextResponse.json({ error: t('שגיאה בהוספת המטפל. ודאו שהצוות הופעל (הרצת ה-SQL).', 'Could not add the staff member.') }, { status: 500 });
   }
 }

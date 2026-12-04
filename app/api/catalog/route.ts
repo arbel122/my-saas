@@ -2,12 +2,20 @@ import { NextResponse } from 'next/server';
 import { isRateLimited } from '@/app/utils/rate-limit';
 import { getUserFromRequest } from '@/app/utils/auth';
 import { aiJson } from '@/app/utils/ai';
+import { uiT } from '@/app/utils/ui-lang';
 
-const FALLBACK_QUESTIONS = [
-  'אילו מוצרים, דגמים או מותגים אתם מוכרים בקטגוריה הזו?',
-  'מה המחיר של כל מוצר, או טווח המחירים?',
-  'מה מיוחד אצלכם (אחריות, משלוח, מבצעים, זמינות במלאי)?',
-];
+const FALLBACK_QUESTIONS = {
+  he: [
+    'אילו מוצרים, דגמים או מותגים אתם מוכרים בקטגוריה הזו?',
+    'מה המחיר של כל מוצר, או טווח המחירים?',
+    'מה מיוחד אצלכם (אחריות, משלוח, מבצעים, זמינות במלאי)?',
+  ],
+  en: [
+    'Which products, models or brands do you sell in this category?',
+    'What is the price of each product, or the price range?',
+    'What is special about you (warranty, delivery, deals, stock)?',
+  ],
+};
 
 function cleanJson(raw: string) {
   let cleaned = raw.trim();
@@ -31,23 +39,31 @@ async function askAiOnce(prompt: string): Promise<unknown> {
   return JSON.parse(cleanJson(await aiJson(prompt, { maxTokens: 2500, temperature: 0.4 })));
 }
 
-const FALLBACK_SERVICE_QUESTIONS = [
-  'מה כלול בשירות הזה, ומה הלקוח מקבל?',
-  'כמה זמן לוקח השירות, ומה המחיר?',
-  'למי השירות מתאים, ויש משהו שחשוב שהלקוח ידע לפני כן?',
-];
+const FALLBACK_SERVICE_QUESTIONS = {
+  he: [
+    'מה כלול בשירות הזה, ומה הלקוח מקבל?',
+    'כמה זמן לוקח השירות, ומה המחיר?',
+    'למי השירות מתאים, ויש משהו שחשוב שהלקוח ידע לפני כן?',
+  ],
+  en: [
+    'What is included in this service, and what does the customer get?',
+    'How long does the service take, and what does it cost?',
+    'Who is the service for, and is there anything the customer should know beforehand?',
+  ],
+};
 
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
 // שני שלבים: שאלות מותאמות לקטגוריה, ואז יצירת רשימת מוצרים מהתשובות של בעל העסק.
 export async function POST(req: Request) {
+  const t = await uiT();
   try {
     const user = await getUserFromRequest(req);
     if (!user) {
-      return NextResponse.json({ error: 'יש להתחבר כדי להשתמש בעורך.', needsLogin: true }, { status: 401 });
+      return NextResponse.json({ error: t('יש להתחבר כדי להשתמש בעורך.', 'Please log in to use the editor.'), needsLogin: true }, { status: 401 });
     }
     if (await isRateLimited(`catalog:${user.id}`, 20, 60 * 60 * 1000)) {
-      return NextResponse.json({ error: 'יותר מדי בקשות. נסו שוב מאוחר יותר.' }, { status: 429 });
+      return NextResponse.json({ error: t('יותר מדי בקשות. נסו שוב מאוחר יותר.', 'Too many requests. Please try again later.') }, { status: 429 });
     }
 
     const body = await req.json().catch(() => null);
@@ -57,7 +73,7 @@ export async function POST(req: Request) {
     const industry = text(body?.industry, 120);
 
     if (!category) {
-      return NextResponse.json({ error: 'נא לכתוב שם לקטגוריה.' }, { status: 400 });
+      return NextResponse.json({ error: t('נא לכתוב שם לקטגוריה.', 'Please write a name for the category.') }, { status: 400 });
     }
 
     const context = `העסק: ${businessName || 'לא צוין'}${industry ? ` (${industry})` : ''}. הקטגוריה: ${category}.`;
@@ -74,10 +90,10 @@ ${serviceContext}
 החזר אך ורק JSON בצורה: {"questions": ["שאלה 1", "שאלה 2"]}
 `)) as { questions?: unknown };
         const questions = Array.isArray(result.questions) ? result.questions.map((q) => text(q, 200)).filter(Boolean).slice(0, 4) : [];
-        return NextResponse.json({ questions: questions.length >= 2 ? questions : FALLBACK_SERVICE_QUESTIONS });
+        return NextResponse.json({ questions: questions.length >= 2 ? questions : FALLBACK_SERVICE_QUESTIONS[t.lang] });
       } catch (err) {
         console.error('Service questions failed, using fallback questions:', err);
-        return NextResponse.json({ questions: FALLBACK_SERVICE_QUESTIONS });
+        return NextResponse.json({ questions: FALLBACK_SERVICE_QUESTIONS[t.lang] });
       }
     }
 
@@ -90,7 +106,7 @@ ${serviceContext}
         })
         .filter((a) => a.answer);
       if (answers.length === 0) {
-        return NextResponse.json({ error: 'נא לענות על שאלה אחת לפחות.' }, { status: 400 });
+        return NextResponse.json({ error: t('נא לענות על שאלה אחת לפחות.', 'Please answer at least one question.') }, { status: 400 });
       }
       const qa = answers.map((a) => `שאלה: ${a.question}\nתשובה: ${a.answer}`).join('\n\n');
       const result = (await askAi(`
@@ -133,10 +149,10 @@ ${context}
         const questions = Array.isArray(result.questions)
           ? result.questions.map((q) => text(q, 200)).filter(Boolean).slice(0, 4)
           : [];
-        return NextResponse.json({ questions: questions.length >= 2 ? questions : FALLBACK_QUESTIONS });
+        return NextResponse.json({ questions: questions.length >= 2 ? questions : FALLBACK_QUESTIONS[t.lang] });
       } catch (err) {
         console.error('Catalog questions failed, using fallback questions:', err);
-        return NextResponse.json({ questions: FALLBACK_QUESTIONS });
+        return NextResponse.json({ questions: FALLBACK_QUESTIONS[t.lang] });
       }
     }
 
@@ -150,7 +166,7 @@ ${context}
         .filter((a) => a.answer);
 
       if (answers.length === 0) {
-        return NextResponse.json({ error: 'נא לענות על שאלה אחת לפחות.' }, { status: 400 });
+        return NextResponse.json({ error: t('נא לענות על שאלה אחת לפחות.', 'Please answer at least one question.') }, { status: 400 });
       }
 
       const qa = answers.map((a) => `שאלה: ${a.question}\nתשובה: ${a.answer}`).join('\n\n');
@@ -179,14 +195,14 @@ ${qa}
         .slice(0, 12);
 
       if (items.length === 0) {
-        return NextResponse.json({ error: 'לא הצלחנו ליצור מוצרים מהתשובות. נסו לפרט יותר.' }, { status: 422 });
+        return NextResponse.json({ error: t('לא הצלחנו ליצור מוצרים מהתשובות. נסו לפרט יותר.', 'We could not create products from the answers. Try giving more detail.') }, { status: 422 });
       }
       return NextResponse.json({ items });
     }
 
-    return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
+    return NextResponse.json({ error: t('בקשה לא תקינה', 'Invalid request') }, { status: 400 });
   } catch (err) {
     console.error('Catalog error:', err);
-    return NextResponse.json({ error: 'שגיאה ביצירת הקטגוריה. נסו שוב.' }, { status: 500 });
+    return NextResponse.json({ error: t('שגיאה ביצירת הקטגוריה. נסו שוב.', 'Could not create the category. Please try again.') }, { status: 500 });
   }
 }

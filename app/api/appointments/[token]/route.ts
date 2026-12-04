@@ -6,6 +6,7 @@ import { getClientIp, isRateLimited } from '@/app/utils/rate-limit';
 import { hasStarted } from '@/app/utils/schedule';
 import { apptLangOf, siteLangOf } from '@/app/utils/site-lang';
 import { denyIfNotOwner } from '@/app/utils/appointment-access';
+import { uiT } from '@/app/utils/ui-lang';
 
 type Ctx = { params: Promise<{ token: string }> };
 
@@ -21,17 +22,18 @@ async function findByToken(token: string) {
 
 // פרטי התור לפי המזהה האקראי מהקישור (ביטול / ביקורת).
 export async function GET(req: Request, { params }: Ctx) {
+  const t = await uiT();
   const { token } = await params;
   if (!UUID_RE.test(token)) {
-    return NextResponse.json({ error: 'התור לא נמצא' }, { status: 404 });
+    return NextResponse.json({ error: t('התור לא נמצא', 'Appointment not found') }, { status: 404 });
   }
   if (await isRateLimited(`appt-get:${getClientIp(req)}`, 60, 60 * 60 * 1000)) {
-    return NextResponse.json({ error: 'יותר מדי ניסיונות' }, { status: 429 });
+    return NextResponse.json({ error: t('יותר מדי ניסיונות', 'Too many attempts') }, { status: 429 });
   }
 
   const appointment = await findByToken(token);
   if (!appointment) {
-    return NextResponse.json({ error: 'התור לא נמצא' }, { status: 404 });
+    return NextResponse.json({ error: t('התור לא נמצא', 'Appointment not found') }, { status: 404 });
   }
   const denied = await denyIfNotOwner(req, appointment);
   if (denied) return denied;
@@ -59,12 +61,13 @@ export async function GET(req: Request, { params }: Ctx) {
 
 // ביטול תור לפי המזהה האקראי מהקישור.
 export async function DELETE(req: Request, { params }: Ctx) {
+  const t = await uiT();
   const { token } = await params;
   if (!UUID_RE.test(token)) {
-    return NextResponse.json({ error: 'התור לא נמצא' }, { status: 404 });
+    return NextResponse.json({ error: t('התור לא נמצא', 'Appointment not found') }, { status: 404 });
   }
   if (await isRateLimited(`appt-del:${getClientIp(req)}`, 20, 60 * 60 * 1000)) {
-    return NextResponse.json({ error: 'יותר מדי ניסיונות' }, { status: 429 });
+    return NextResponse.json({ error: t('יותר מדי ניסיונות', 'Too many attempts') }, { status: 429 });
   }
 
   const supabase = getSupabaseAdmin();
@@ -76,7 +79,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
     if (denied) return denied;
   }
   if (appointment && hasStarted(appointment.starts_at)) {
-    return NextResponse.json({ error: 'אי אפשר לבטל תור שכבר התקיים.' }, { status: 409 });
+    return NextResponse.json({ error: t('אי אפשר לבטל תור שכבר התקיים.', 'You cannot cancel an appointment that already took place.') }, { status: 409 });
   }
   if (appointment) {
     const { data: review } = await supabase
@@ -85,7 +88,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
       .eq('appointment_id', appointment.id)
       .limit(1);
     if (review && review.length > 0) {
-      return NextResponse.json({ error: 'לא ניתן לבטל תור שכבר נכתבה עליו ביקורת.' }, { status: 409 });
+      return NextResponse.json({ error: t('לא ניתן לבטל תור שכבר נכתבה עליו ביקורת.', 'You cannot cancel an appointment that already has a review.') }, { status: 409 });
     }
   }
 
@@ -97,10 +100,10 @@ export async function DELETE(req: Request, { params }: Ctx) {
 
   if (error) {
     console.error('Cancel appointment error:', error);
-    return NextResponse.json({ error: 'שגיאה בביטול התור' }, { status: 500 });
+    return NextResponse.json({ error: t('שגיאה בביטול התור', 'Could not cancel the appointment') }, { status: 500 });
   }
   if (!data || data.length === 0) {
-    return NextResponse.json({ error: 'התור לא נמצא. ייתכן שכבר בוטל.' }, { status: 404 });
+    return NextResponse.json({ error: t('התור לא נמצא. ייתכן שכבר בוטל.', 'Appointment not found. It may already be cancelled.') }, { status: 404 });
   }
   // הלקוח ביטל: מעדכנים את בעל העסק ואת איש הצוות (ביטול של בעל העסק עובר בנתיב manage)
   if (appointment) {

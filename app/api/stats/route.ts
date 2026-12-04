@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { getUserFromRequest } from '@/app/utils/auth';
 import { israelNow } from '@/app/utils/schedule';
+import { uiT } from '@/app/utils/ui-lang';
 
 const DAYS = 30;
 
@@ -12,8 +13,9 @@ function addCount(map: Map<string, number>, key: string | null | undefined) {
 
 // סטטיסטיקות לבעל העסק על כל האתרים שלו: צפיות, פניות (וואטסאפ וטלפון), תורים, ומאיפה הגיעו.
 export async function GET(req: Request) {
+  const t = await uiT();
   const user = await getUserFromRequest(req);
-  if (!user) return NextResponse.json({ error: 'יש להתחבר' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: t('יש להתחבר', 'Please log in') }, { status: 401 });
 
   const supabase = getSupabaseAdmin();
   const { data: sites } = await supabase.from('sites').select('id, views, is_pro').eq('user_id', user.id);

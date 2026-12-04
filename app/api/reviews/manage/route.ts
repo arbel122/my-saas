@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { getUserFromRequest } from '@/app/utils/auth';
+import { uiT } from '@/app/utils/ui-lang';
 
 const hiddenSet = (content: unknown) =>
   new Set<string>(
@@ -11,9 +12,10 @@ const hiddenSet = (content: unknown) =>
 
 // כל הביקורות על האתרים של המשתמש המחובר, כולל מוסתרות ופרטים מלאים (רק לבעל העסק).
 export async function GET(req: Request) {
+  const t = await uiT();
   const user = await getUserFromRequest(req);
   if (!user) {
-    return NextResponse.json({ error: 'יש להתחבר' }, { status: 401 });
+    return NextResponse.json({ error: t('יש להתחבר', 'Please log in') }, { status: 401 });
   }
 
   const supabase = getSupabaseAdmin();
@@ -57,21 +59,22 @@ export async function GET(req: Request) {
 
 // הסתרה או החזרה של ביקורת באתר הציבורי. רק בעל האתר.
 export async function POST(req: Request) {
+  const t = await uiT();
   try {
     const user = await getUserFromRequest(req);
     if (!user) {
-      return NextResponse.json({ error: 'יש להתחבר' }, { status: 401 });
+      return NextResponse.json({ error: t('יש להתחבר', 'Please log in') }, { status: 401 });
     }
 
     const { reviewId, hidden } = (await req.json().catch(() => null)) ?? {};
     if ((typeof reviewId !== 'string' && typeof reviewId !== 'number') || typeof hidden !== 'boolean') {
-      return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
+      return NextResponse.json({ error: t('בקשה לא תקינה', 'Invalid request') }, { status: 400 });
     }
 
     const supabase = getSupabaseAdmin();
     const { data: review } = await supabase.from('reviews').select('id, site_id').eq('id', reviewId).maybeSingle();
     if (!review) {
-      return NextResponse.json({ error: 'הביקורת לא נמצאה' }, { status: 404 });
+      return NextResponse.json({ error: t('הביקורת לא נמצאה', 'Review not found') }, { status: 404 });
     }
 
     // הביקורת חייבת להיות על אתר של המשתמש הזה
@@ -82,7 +85,7 @@ export async function POST(req: Request) {
       .eq('user_id', user.id)
       .maybeSingle();
     if (!site) {
-      return NextResponse.json({ error: 'הביקורת לא נמצאה' }, { status: 404 });
+      return NextResponse.json({ error: t('הביקורת לא נמצאה', 'Review not found') }, { status: 404 });
     }
 
     const ids = hiddenSet(site.content);
@@ -98,6 +101,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error('Manage review error:', err);
-    return NextResponse.json({ error: 'שגיאה בעדכון הביקורת' }, { status: 500 });
+    return NextResponse.json({ error: t('שגיאה בעדכון הביקורת', 'Could not update the review') }, { status: 500 });
   }
 }

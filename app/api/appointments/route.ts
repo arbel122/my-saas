@@ -5,6 +5,7 @@ import { UUID_RE, getUserFromRequest } from '@/app/utils/auth';
 import { getClientIp, isRateLimited } from '@/app/utils/rate-limit';
 import { cleanSource } from '@/app/utils/source';
 import { getActiveStaff, staffForService, type StaffRow } from '@/app/utils/staff';
+import { uiT } from '@/app/utils/ui-lang';
 import {
   generateSlots,
   isBookingEnabled,
@@ -22,15 +23,17 @@ type ServiceItem = { name?: string; duration?: string };
 // קביעת תור מהאתר הציבורי. השרת מחליט אם השעה חוקית (ימי פעילות, חריגות, משך השירות),
 // ואילוץ במסד מונע חפיפה עם תור אחר גם אם שתי בקשות הגיעו באותו רגע.
 export async function POST(req: Request) {
+  // השגיאות בשפה שבה הגולש רואה את האתר (lang מחלון קביעת התור)
+  const t = await uiT(new URL(req.url).searchParams.get('lang'));
   try {
     if (await isRateLimited(`book:${getClientIp(req)}`, 10, 60 * 60 * 1000)) {
-      return NextResponse.json({ error: 'יותר מדי ניסיונות. נסו שוב מאוחר יותר.' }, { status: 429 });
+      return NextResponse.json({ error: t('יותר מדי ניסיונות. נסו שוב מאוחר יותר.', 'Too many attempts. Please try again later.') }, { status: 429 });
     }
 
     // קביעת תור דורשת חשבון לקוח, כדי שהתור יישמר ב"התורים שלי" של הלקוח בכל מכשיר
     const user = await getUserFromRequest(req);
     if (!user) {
-      return NextResponse.json({ error: 'יש להתחבר כדי לקבוע תור.', needsLogin: true }, { status: 401 });
+      return NextResponse.json({ error: t('יש להתחבר כדי לקבוע תור.', 'Please log in to book.'), needsLogin: true }, { status: 401 });
     }
 
     const body = await req.json().catch(() => null);
@@ -39,23 +42,23 @@ export async function POST(req: Request) {
     const lang = language === 'en' || language === 'he' ? language : null;
 
     if (typeof siteId !== 'string' || !UUID_RE.test(siteId)) {
-      return NextResponse.json({ error: 'אתר לא תקין' }, { status: 400 });
+      return NextResponse.json({ error: t('אתר לא תקין', 'Invalid site') }, { status: 400 });
     }
     if (typeof service !== 'string' || !service.trim() || service.length > 100) {
-      return NextResponse.json({ error: 'נא לבחור שירות' }, { status: 400 });
+      return NextResponse.json({ error: t('נא לבחור שירות', 'Please choose a service') }, { status: 400 });
     }
     if (typeof date !== 'string' || !DATE_RE.test(date) || typeof time !== 'string' || !TIME_RE.test(time)) {
-      return NextResponse.json({ error: 'תאריך או שעה לא תקינים' }, { status: 400 });
+      return NextResponse.json({ error: t('תאריך או שעה לא תקינים', 'Invalid date or time') }, { status: 400 });
     }
 
     const name = typeof customerName === 'string' ? customerName.trim().replace(/\s+/g, ' ') : '';
     if (name.length < 2 || name.length > 60) {
-      return NextResponse.json({ error: 'נא להזין שם מלא' }, { status: 400 });
+      return NextResponse.json({ error: t('נא להזין שם מלא', 'Please enter your full name') }, { status: 400 });
     }
 
     const phone = typeof customerPhone === 'string' ? customerPhone.replace(/[^\d]/g, '') : '';
     if (phone.length < 9 || phone.length > 15) {
-      return NextResponse.json({ error: 'מספר הטלפון לא תקין' }, { status: 400 });
+      return NextResponse.json({ error: t('מספר הטלפון לא תקין', 'Invalid phone number') }, { status: 400 });
     }
 
     const supabase = getSupabaseAdmin();
@@ -66,28 +69,28 @@ export async function POST(req: Request) {
       .eq('id', siteId)
       .maybeSingle();
     if (!site) {
-      return NextResponse.json({ error: 'האתר לא נמצא' }, { status: 404 });
+      return NextResponse.json({ error: t('האתר לא נמצא', 'Site not found') }, { status: 404 });
     }
     // קביעת תורים היא חלק ממסלול Pro: אתר שלא שולם עליו לא מקבל תורים
     if (site.is_pro !== true) {
-      return NextResponse.json({ error: 'האתר עדיין לא פורסם' }, { status: 403 });
+      return NextResponse.json({ error: t('האתר עדיין לא פורסם', 'The site is not published yet') }, { status: 403 });
     }
     if (!isBookingEnabled(site.content)) {
-      return NextResponse.json({ error: 'קביעת תורים לא פעילה באתר הזה' }, { status: 403 });
+      return NextResponse.json({ error: t('קביעת תורים לא פעילה באתר הזה', 'Booking is not available on this site') }, { status: 403 });
     }
 
     // משך השירות נקבע לפי האתר, לא לפי מה שהדפדפן שולח
     const services: ServiceItem[] = Array.isArray(site.content?.services) ? site.content.services : [];
     const selected = services.find((s) => s.name === service.trim());
     if (!selected) {
-      return NextResponse.json({ error: 'השירות לא נמצא' }, { status: 400 });
+      return NextResponse.json({ error: t('השירות לא נמצא', 'Service not found') }, { status: 400 });
     }
     const duration = parseDurationMinutes(selected.duration);
 
     const now = israelNow();
     const startMin = toMinutes(time);
     if (date < now.date || (date === now.date && startMin <= now.minutes)) {
-      return NextResponse.json({ error: 'המועד שבחרת כבר עבר' }, { status: 400 });
+      return NextResponse.json({ error: t('המועד שבחרת כבר עבר', 'The time you chose has already passed') }, { status: 400 });
     }
 
     // שעה חוקית: לפי אורך השירות, או מיד כשתור אחר באותו יום נגמר (חפיפה עצמה נחסמת במסד)
@@ -99,7 +102,7 @@ export async function POST(req: Request) {
       .lt('starts_at', `${date}T23:59:59`);
     const ends = (dayEnds ?? []).filter((r) => r.ends_at).map((r) => toMinutes(String(r.ends_at).slice(11, 16)));
     if (!generateSlots(site.content, date, duration, ends).includes(time)) {
-      return NextResponse.json({ error: 'העסק לא פעיל בשעה הזו. אנא בחרו שעה אחרת.' }, { status: 400 });
+      return NextResponse.json({ error: t('העסק לא פעיל בשעה הזו. אנא בחרו שעה אחרת.', 'The business is closed at this time. Please choose another time.') }, { status: 400 });
     }
 
     // עסק עם צוות: התור משויך למטפל שעושה את השירות. בלי צוות, האתר עובד כמו תמיד.
@@ -111,7 +114,7 @@ export async function POST(req: Request) {
         candidates = candidates.filter((s) => s.id === staffId);
       }
       if (candidates.length === 0) {
-        return NextResponse.json({ error: 'אין מטפל שעושה את השירות הזה. אנא בחרו שירות או מטפל אחר.' }, { status: 400 });
+        return NextResponse.json({ error: t('אין מטפל שעושה את השירות הזה. אנא בחרו שירות או מטפל אחר.', 'No staff member offers this service. Please choose another service or staff member.') }, { status: 400 });
       }
       // "ללא העדפה": קודם המטפל עם הכי מעט תורים באותו יום, כדי לפזר את העבודה
       if (candidates.length > 1) {
@@ -157,7 +160,7 @@ export async function POST(req: Request) {
     }
 
     if (!data) {
-      return NextResponse.json({ error: 'השעה הזו כבר תפוסה. אנא בחרו שעה אחרת.' }, { status: 409 });
+      return NextResponse.json({ error: t('השעה הזו כבר תפוסה. אנא בחרו שעה אחרת.', 'This time is already taken. Please choose another time.') }, { status: 409 });
     }
 
     // מקור ההגעה לסטטיסטיקות. אם העמודה עוד לא קיימת (SQL לא הורץ), מתעלמים בשקט.
@@ -185,6 +188,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ id: data.id, token: data.token, duration, staffName: chosen?.name ?? null, emailConfirmation: mailEnabled() });
   } catch (err) {
     console.error('Book appointment error:', err);
-    return NextResponse.json({ error: 'שגיאה בקביעת התור' }, { status: 500 });
+    return NextResponse.json({ error: t('שגיאה בקביעת התור', 'Could not book the appointment') }, { status: 500 });
   }
 }

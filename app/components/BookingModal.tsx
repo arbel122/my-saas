@@ -89,7 +89,7 @@ export default function BookingModal({
     setLoadingSlots(true);
     try {
       const res = await fetch(
-        `/api/availability?siteId=${encodeURIComponent(siteId)}&date=${nextDate}&service=${encodeURIComponent(nextService)}&staffId=${encodeURIComponent(nextStaff)}`
+        `/api/availability?siteId=${encodeURIComponent(siteId)}&date=${nextDate}&service=${encodeURIComponent(nextService)}&staffId=${encodeURIComponent(nextStaff)}&lang=${t.lang}`
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -115,7 +115,7 @@ export default function BookingModal({
 
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/appointments', {
+      const res = await fetch(`/api/appointments?lang=${t.lang}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await getAuthHeader()) },
         body: JSON.stringify({ siteId, service, date, time, customerName: name, customerPhone: phone, staffId, source: getVisitSource(), language: t.lang }),
