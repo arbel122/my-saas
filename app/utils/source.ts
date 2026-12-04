@@ -67,3 +67,14 @@ export const SOURCE_LABELS: Record<string, string> = {
   x: 'X',
   qr: 'קוד QR',
 };
+
+export const SOURCE_LABELS_EN: Record<string, string> = {
+  direct: 'Direct',
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  google: 'Google',
+  whatsapp: 'WhatsApp',
+  tiktok: 'TikTok',
+  x: 'X',
+  qr: 'QR code',
+};

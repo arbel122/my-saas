@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
+import { useUiT } from './SiteLangContext';
 
 // קוד QR לאתר של העסק, כתמונה להדפסה (מראה, חלון ראווה, כרטיס ביקור).
 // הכול נוצר בדפדפן: הכתובת לא נשלחת לשום שירות חיצוני. בלי תאריך תפוגה ובלי הפניה דרך צד שלישי.
@@ -34,7 +35,8 @@ function drawPoster(canvas: HTMLCanvasElement, url: string, businessName: string
   ctx.fillRect(0, 0, SIZE, HEIGHT);
   ctx.fillStyle = '#000000';
   ctx.textAlign = 'center';
-  ctx.direction = 'rtl';
+  // הכיוון לפי הטקסט: שם וכיתוב בעברית מימין לשמאל, באנגלית משמאל לימין
+  ctx.direction = /[֐-׿]/.test(businessName + caption) ? 'rtl' : 'ltr';
   fitText(ctx, businessName, 800, 72, 130);
 
   // ריבועים בגודל שלם כדי שהקצוות יהיו חדים, עם שוליים לבנים שהסורק צריך
@@ -53,6 +55,7 @@ function drawPoster(canvas: HTMLCanvasElement, url: string, businessName: string
 }
 
 export default function SiteQrModal({ url, businessName, caption, onClose }: Props) {
+  const t = useUiT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
 
@@ -82,18 +85,18 @@ export default function SiteQrModal({ url, businessName, caption, onClose }: Pro
   };
 
   return (
-    <div className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl" onClick={onClose}>
+    <div className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" dir={t.dir} onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-labelledby="qr-title" className="bg-white rounded-3xl shadow-2xl max-w-sm w-full max-h-[95vh] overflow-y-auto p-6 relative space-y-4" onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} aria-label="סגור" className="absolute top-3 left-3 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">×</button>
-        <h2 id="qr-title" className="text-xl font-extrabold text-gray-900 pl-12">קוד QR לאתר</h2>
-        <p className="text-sm text-gray-600">הדפיסו ותלו במקום שהלקוחות רואים. סריקה בטלפון פותחת את האתר.</p>
+        <button onClick={onClose} aria-label={t('סגור', 'Close')} className="absolute top-3 end-3 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">×</button>
+        <h2 id="qr-title" className="text-xl font-extrabold text-gray-900 pe-12">{t('קוד QR לאתר', 'QR code for your site')}</h2>
+        <p className="text-sm text-gray-600">{t('הדפיסו ותלו במקום שהלקוחות רואים. סריקה בטלפון פותחת את האתר.', 'Print it and hang it where customers can see it. Scanning with a phone opens the site.')}</p>
         {failed ? (
-          <p className="text-sm font-bold text-red-600">לא הצלחנו ליצור את הקוד. נסו לרענן את הדף.</p>
+          <p className="text-sm font-bold text-red-600">{t('לא הצלחנו ליצור את הקוד. נסו לרענן את הדף.', 'We could not create the code. Try refreshing the page.')}</p>
         ) : (
           <>
-            <canvas ref={canvasRef} width={SIZE} height={HEIGHT} role="img" aria-label={`קוד QR לאתר של ${businessName}`} className="w-full h-auto border border-gray-200 rounded-2xl" />
-            <button onClick={download} className="w-full bg-gray-900 text-white py-3 rounded-xl font-bold hover:bg-black">הורדת תמונה להדפסה</button>
-            <p className="text-xs text-gray-500">כניסות דרך הקוד יופיעו בסטטיסטיקות כ&quot;קוד QR&quot;. מומלץ לסרוק פעם אחת לפני שמדפיסים.</p>
+            <canvas ref={canvasRef} width={SIZE} height={HEIGHT} role="img" aria-label={t(`קוד QR לאתר של ${businessName}`, `QR code for ${businessName}'s site`)} className="w-full h-auto border border-gray-200 rounded-2xl" />
+            <button onClick={download} className="w-full bg-gray-900 text-white py-3 rounded-xl font-bold hover:bg-black">{t('הורדת תמונה להדפסה', 'Download image to print')}</button>
+            <p className="text-xs text-gray-500">{t('כניסות דרך הקוד יופיעו בסטטיסטיקות כ"קוד QR". מומלץ לסרוק פעם אחת לפני שמדפיסים.', 'Visits through the code show up in your stats as "QR code". Scan it once before printing.')}</p>
           </>
         )}
       </div>

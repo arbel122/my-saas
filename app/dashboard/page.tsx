@@ -15,6 +15,9 @@ import { getAuthHeader } from '../utils/auth-client';
 import { accountTypeOf } from '../utils/account-type';
 import { dayLabel, formatApptDate } from '../utils/reminders';
 import { useRouter } from 'next/navigation';
+import { useUiT } from '../components/SiteLangContext';
+import LangSwitch from '../components/LangSwitch';
+import { siteLangOf, tr } from '../utils/site-lang';
 
 export default function DashboardPage() {
   const [sites, setSites] = useState<any[]>([]);
@@ -50,6 +53,10 @@ export default function DashboardPage() {
   // התורים שהיו ביומן בטעינה הקודמת, כדי להבחין בתור חדש או בתור שבוטל
   const knownApptIds = useRef<Set<string> | null>(null);
   const router = useRouter();
+  const t = useUiT();
+  // תאריך התור כפי שנשמר ("2026-01-05 בשעה 10:00"), ובאנגלית "at" במקום "בשעה"
+  const apptDate = (d: string) => (t.lang === 'en' ? formatApptDate(d).replace(' בשעה ', ' at ') : formatApptDate(d));
+  const dateLocale = t.lang === 'en' ? 'en-GB' : 'he-IL';
 
   useEffect(() => {
     const cleanPaymentParamAndFetch = async () => {
@@ -109,9 +116,9 @@ export default function DashboardPage() {
       const added = rows.filter((a: any) => !before.has(String(a.id)));
       const removed = [...before].filter((id) => !ids.has(id)).length;
       if (added.length > 0) {
-        setApptNotice(`נקבע תור חדש: ${added[0].customer_name}, ${formatApptDate(added[0].date)}${added.length > 1 ? ` ועוד ${added.length - 1}` : ''}`);
+        setApptNotice(`${t('נקבע תור חדש:', 'New booking:')} ${added[0].customer_name}, ${apptDate(added[0].date)}${added.length > 1 ? t(` ועוד ${added.length - 1}`, ` and ${added.length - 1} more`) : ''}`);
       } else if (removed > 0) {
-        setApptNotice(removed === 1 ? 'לקוח ביטל תור, והיומן התעדכן.' : `${removed} תורים בוטלו, והיומן התעדכן.`);
+        setApptNotice(removed === 1 ? t('לקוח ביטל תור, והיומן התעדכן.', 'A customer cancelled a booking. The calendar is updated.') : t(`${removed} תורים בוטלו, והיומן התעדכן.`, `${removed} bookings were cancelled. The calendar is updated.`));
       }
     }
     knownApptIds.current = ids;
@@ -181,14 +188,14 @@ export default function DashboardPage() {
 
       if (userSites.length > 0) await loadAppointments(userSites.map((s: any) => s.id));
     } catch (error: any) {
-      alert('שגיאה בשליפת הנתונים: ' + error.message);
+      alert(t('שגיאה בשליפת הנתונים: ', 'Could not load your data: ') + error.message);
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('האם אתה בטוח שברצונך למחוק אתר זה? לא ניתן לבטל פעולה זו.')) return;
+    if (!confirm(t('האם אתה בטוח שברצונך למחוק אתר זה? לא ניתן לבטל פעולה זו.', 'Delete this site? This cannot be undone.'))) return;
     
     try {
       const { error } = await supabase.from('sites').delete().eq('id', id);
@@ -199,7 +206,7 @@ export default function DashboardPage() {
       setAllAppointments(allAppointments.filter(appt => appt.site_id !== id));
       knownApptIds.current = null;
     } catch (error: any) {
-      alert('שגיאה במחיקת האתר: ' + error.message);
+      alert(t('שגיאה במחיקת האתר: ', 'Could not delete the site: ') + error.message);
     }
   };
 
@@ -234,12 +241,12 @@ export default function DashboardPage() {
     if (res.ok) {
       setReviews((prev) => prev.map((r) => (r.id === review.id ? { ...r, hidden: !r.hidden } : r)));
     } else {
-      alert('שגיאה בעדכון הביקורת. נסו שוב.');
+      alert(t('שגיאה בעדכון הביקורת. נסו שוב.', 'Could not update the review. Please try again.'));
     }
   };
 
   const handleCancelSubscription = async () => {
-    if (!confirm('לבטל את המנוי? האתר שלך יישאר באוויר עד סוף התקופה ששולמה, ואחר כך יורד מהאוויר.')) return;
+    if (!confirm(t('לבטל את המנוי? האתר שלך יישאר באוויר עד סוף התקופה ששולמה, ואחר כך יורד מהאוויר.', 'Cancel your plan? Your site stays live until the end of the paid period, then goes offline.'))) return;
     setIsCancelling(true);
     setCancelError('');
     try {
@@ -249,13 +256,13 @@ export default function DashboardPage() {
         headers: { Authorization: `Bearer ${session?.access_token}` },
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'שגיאה בביטול המנוי');
+      if (!res.ok) throw new Error(data.error || t('שגיאה בביטול המנוי', 'Could not cancel the plan'));
 
       setEndsAt(data.endsAt ?? null);
       if (!data.endsAt) setIsPro(false);
       fetchSitesAndAppointments();
     } catch (error) {
-      setCancelError(error instanceof Error ? error.message : 'שגיאה בביטול המנוי');
+      setCancelError(error instanceof Error ? error.message : t('שגיאה בביטול המנוי', 'Could not cancel the plan'));
     } finally {
       setIsCancelling(false);
     }
@@ -282,7 +289,7 @@ export default function DashboardPage() {
     try {
       await navigator.clipboard.writeText(url);
     } catch {
-      window.prompt('העתקו את הקישור:', url);
+      window.prompt(t('העתקו את הקישור:', 'Copy the link:'), url);
     }
     setCopiedId(site.id);
     setTimeout(() => setCopiedId((id) => (id === site.id ? null : id)), 2000);
@@ -297,7 +304,7 @@ export default function DashboardPage() {
   const becomeBoth = async () => {
     const { error } = await supabase.auth.updateUser({ data: { account_type: 'both' } });
     if (error) {
-      alert('שגיאה בעדכון החשבון. נסו שוב.');
+      alert(t('שגיאה בעדכון החשבון. נסו שוב.', 'Could not update your account. Please try again.'));
       return;
     }
     setCustomerOnly(false);
@@ -307,18 +314,18 @@ export default function DashboardPage() {
 
   if (!loading && customerOnly) {
     return (
-      <div dir="rtl" className="min-h-screen flex items-center justify-center bg-[#fafafa] font-sans p-6">
+      <div dir={t.dir} className="min-h-screen flex items-center justify-center bg-[#fafafa] font-sans p-6">
         <div className="bg-white rounded-3xl shadow-xl border border-gray-100 max-w-md w-full p-8 space-y-4 text-center">
-          <h1 className="text-2xl font-black text-gray-900">זה חשבון לקוח</h1>
-          <p className="text-gray-600">הדשבורד מיועד לבעלי עסקים. אם יש לכם גם עסק, אפשר להוסיף את זה לחשבון, והחשבון ימשיך לעבוד גם ללקוחות.</p>
+          <h1 className="text-2xl font-black text-gray-900">{t('זה חשבון לקוח', 'This is a customer account')}</h1>
+          <p className="text-gray-600">{t('הדשבורד מיועד לבעלי עסקים. אם יש לכם גם עסק, אפשר להוסיף את זה לחשבון, והחשבון ימשיך לעבוד גם ללקוחות.', 'The dashboard is for business owners. If you also have a business, you can add it to your account, and it will keep working for bookings too.')}</p>
           <Link href="/my-appointments" className="block w-full bg-gray-900 text-white font-bold py-3 rounded-xl hover:bg-black">
-            לתורים שלי
+            {t('לתורים שלי', 'My appointments')}
           </Link>
           <button onClick={becomeBoth} className="block w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700">
-            אני גם בעל עסק
+            {t('אני גם בעל עסק', 'I also own a business')}
           </button>
           <button onClick={handleLogout} className="text-sm font-bold text-gray-500 underline py-2">
-            התנתקות
+            {t('התנתקות', 'Log out')}
           </button>
         </div>
       </div>
@@ -330,21 +337,22 @@ export default function DashboardPage() {
       <div className="min-h-screen flex items-center justify-center bg-[#fafafa] font-sans">
         <div className="animate-pulse flex flex-col items-center gap-4">
           <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-xl font-bold text-gray-400">טוען את סביבת העבודה...</p>
+          <p className="text-xl font-bold text-gray-400">{t('טוען את סביבת העבודה...', 'Loading your workspace...')}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#fafafa] font-sans text-gray-900 selection:bg-blue-100 relative">
+    <div dir={t.dir} className="min-h-screen bg-[#fafafa] font-sans text-gray-900 selection:bg-blue-100 relative">
       
       {qrSite && (
         <SiteQrModal
           // כתובת לפי מזהה: קצרה (קוד פשוט לסריקה) ולא משתנה לעולם, גם אחרי עריכות
           url={`${window.location.origin}/site/${qrSite.id}?utm_source=qr`}
-          businessName={qrSite.content?.businessName || qrSite.name || 'העסק'}
-          caption={qrSite.content?.bookingEnabled === false ? 'סרקו וכנסו לאתר שלנו' : 'סרקו וקבעו תור'}
+          businessName={qrSite.content?.businessName || qrSite.name || t('העסק', 'The business')}
+          // הכיתוב על הפוסטר מיועד ללקוחות, ולכן הוא בשפה הראשית של האתר ולא בשפת הדשבורד
+          caption={qrSite.content?.bookingEnabled === false ? tr(siteLangOf(qrSite.content), 'סרקו וכנסו לאתר שלנו', 'Scan to visit our website') : tr(siteLangOf(qrSite.content), 'סרקו וקבעו תור', 'Scan to book')}
           onClose={() => setQrSite(null)}
         />
       )}
@@ -352,33 +360,33 @@ export default function DashboardPage() {
       {showSubscription && (
         <div className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 relative space-y-5">
-            <button onClick={() => setShowSubscription(false)} aria-label="סגור" className="absolute top-4 left-4 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">×</button>
-            <h2 className="text-2xl font-extrabold text-gray-900">ניהול מנוי</h2>
+            <button onClick={() => setShowSubscription(false)} aria-label={t('סגור', 'Close')} className="absolute top-4 end-4 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">×</button>
+            <h2 className="text-2xl font-extrabold text-gray-900">{t('ניהול מנוי', 'Manage plan')}</h2>
 
             {subscriptionEnds ? (
               <>
                 <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 text-orange-900 space-y-1">
-                  <p className="font-bold">המנוי בוטל</p>
-                  <p className="text-sm">האתר שלך נשאר באוויר עד <strong>{subscriptionEnds.toLocaleDateString('he-IL')}</strong>. אחרי התאריך הזה הוא יורד מהאוויר, והנתונים שלך נשמרים.</p>
+                  <p className="font-bold">{t('המנוי בוטל', 'Plan cancelled')}</p>
+                  <p className="text-sm">{t('האתר שלך נשאר באוויר עד', 'Your site stays live until')} <strong>{subscriptionEnds.toLocaleDateString(dateLocale)}</strong>. {t('אחרי התאריך הזה הוא יורד מהאוויר, והנתונים שלך נשמרים.', 'After that date it goes offline, and your data is kept.')}</p>
                 </div>
-                <button onClick={() => router.push('/checkout')} className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700">חדש את המנוי</button>
+                <button onClick={() => router.push('/checkout')} className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700">{t('חדש את המנוי', 'Renew plan')}</button>
               </>
             ) : isPro ? (
               <>
                 <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-blue-900 space-y-1">
-                  <p className="font-bold">מסלול Pro פעיל</p>
-                  <p className="text-sm">29 ₪ לחודש. הביטול נכנס לתוקף בסוף התקופה ששולמה, והאתר נשאר באוויר עד אז.</p>
+                  <p className="font-bold">{t('מסלול Pro פעיל', 'Pro plan active')}</p>
+                  <p className="text-sm">{t('29 ₪ לחודש. הביטול נכנס לתוקף בסוף התקופה ששולמה, והאתר נשאר באוויר עד אז.', '29 ₪ a month. Cancelling takes effect at the end of the paid period, and the site stays live until then.')}</p>
                 </div>
                 {cancelError && <p className="text-sm font-bold text-red-600 bg-red-50 rounded-xl p-3">{cancelError}</p>}
                 <button onClick={handleCancelSubscription} disabled={isCancelling} className="w-full bg-red-50 text-red-600 font-bold py-3 rounded-xl hover:bg-red-100 disabled:opacity-60">
-                  {isCancelling ? 'מבטל...' : 'בטל מנוי'}
+                  {isCancelling ? t('מבטל...', 'Cancelling...') : t('בטל מנוי', 'Cancel plan')}
                 </button>
-                <p className="text-xs text-gray-500 text-center">אפשר לבטל גם ישירות מחשבון ה-PayPal שלך.</p>
+                <p className="text-xs text-gray-500 text-center">{t('אפשר לבטל גם ישירות מחשבון ה-PayPal שלך.', 'You can also cancel directly from your PayPal account.')}</p>
               </>
             ) : (
               <>
-                <p className="text-gray-600 text-sm">אין לך מנוי פעיל. אתרים שלא שולם עליהם נשארים טיוטה, ולא גלויים לגולשים.</p>
-                <button onClick={() => router.push('/checkout')} className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700">שדרג ל-Pro ופרסם</button>
+                <p className="text-gray-600 text-sm">{t('אין לך מנוי פעיל. אתרים שלא שולם עליהם נשארים טיוטה, ולא גלויים לגולשים.', 'You have no active plan. Unpaid sites stay as drafts and are not visible to visitors.')}</p>
+                <button onClick={() => router.push('/checkout')} className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700">{t('שדרג ל-Pro ופרסם', 'Upgrade to Pro and publish')}</button>
               </>
             )}
           </div>
@@ -388,7 +396,7 @@ export default function DashboardPage() {
       <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-gray-200/50">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link href="/" aria-label="Opnyx, דף הבית" className="flex-shrink-0 ml-1 py-2">
+            <Link href="/" aria-label={t('Opnyx, דף הבית', 'Opnyx, home')} className="flex-shrink-0 me-1 py-2">
               <Logo size={28} tone="light" />
             </Link>
             <div className="hidden sm:flex w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-lg shadow-md">
@@ -399,69 +407,74 @@ export default function DashboardPage() {
                 {userEmail.split('@')[0]}
                 {isPro && <span className="bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full font-bold">PRO</span>}
               </p>
-              <p className="text-xs text-gray-500">ניהול עסק</p>
+              <p className="text-xs text-gray-500">{t('ניהול עסק', 'Business admin')}</p>
             </div>
           </div>
           
           <div className="flex items-center gap-4 relative">
+            <LangSwitch className="hidden sm:block text-sm font-bold text-gray-600 hover:text-gray-900 px-2 py-2" />
             <InstallAppButton />
             <Link href="/my-appointments" className="hidden sm:block text-sm font-bold text-gray-600 hover:text-gray-900 px-2 py-2">
-              התורים שלי
+              {t('התורים שלי', 'My appointments')}
             </Link>
             <button
               onClick={() => setShowSettings(!showSettings)}
               className="bg-white px-4 py-2.5 rounded-full shadow-sm border border-gray-200 hover:bg-gray-50 hover:scale-105 transition-all z-50 flex items-center gap-2 text-sm font-bold text-gray-700"
-              title="הגדרות חשבון"
-              aria-label="הגדרות חשבון"
+              title={t('הגדרות חשבון', 'Account settings')}
+              aria-label={t('הגדרות חשבון', 'Account settings')}
             >
-              <span className="hidden sm:inline">הגדרות חשבון</span>
+              <span className="hidden sm:inline">{t('הגדרות חשבון', 'Account settings')}</span>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg>
             </button>
             
             {showSettings && (
-              <div className="absolute top-14 left-0 bg-white border border-gray-100 shadow-2xl rounded-xl w-48 overflow-hidden flex flex-col z-[100]">
+              <div className="absolute top-14 end-0 bg-white border border-gray-100 shadow-2xl rounded-xl w-48 overflow-hidden flex flex-col z-[100]">
                 <button 
-                  className="px-4 py-3 text-right hover:bg-gray-50 border-b text-gray-700 transition font-medium flex justify-between items-center"
+                  className="px-4 py-3 text-start hover:bg-gray-50 border-b text-gray-700 transition font-medium flex justify-between items-center"
                   onClick={() => setShowSettings(false)}
                 >
-                  <span>סגור חלון</span>
+                  <span>{t('סגור חלון', 'Close menu')}</span>
                   
                 </button>
-                <Link href="/" className="px-4 py-3 text-right hover:bg-gray-50 text-gray-700 border-b transition font-medium flex justify-between items-center">
-                  <span>דף הבית</span>
+                <Link href="/" className="px-4 py-3 text-start hover:bg-gray-50 text-gray-700 border-b transition font-medium flex justify-between items-center">
+                  <span>{t('דף הבית', 'Home')}</span>
                 </Link>
-                <Link href="/my-appointments" className="px-4 py-3 text-right hover:bg-gray-50 text-gray-700 border-b transition font-medium flex justify-between items-center">
-                  <span>התורים שלי כלקוח</span>
+                <Link href="/my-appointments" className="px-4 py-3 text-start hover:bg-gray-50 text-gray-700 border-b transition font-medium flex justify-between items-center">
+                  <span>{t('התורים שלי כלקוח', 'My appointments as a customer')}</span>
                 </Link>
-                <Link href="/account" className="px-4 py-3 text-right hover:bg-gray-50 text-gray-700 border-b transition font-medium flex justify-between items-center">
-                  <span>סוג החשבון</span>
+                <Link href="/account" className="px-4 py-3 text-start hover:bg-gray-50 text-gray-700 border-b transition font-medium flex justify-between items-center">
+                  <span>{t('סוג החשבון', 'Account type')}</span>
                 </Link>
+                <div className="px-4 py-3 border-b flex justify-between items-center text-gray-700 font-medium">
+                  <span>{t('שפה', 'Language')}</span>
+                  <LangSwitch className="text-sm font-bold text-blue-700" />
+                </div>
                 {!isPro && (
-                  <Link href="/pricing" className="px-4 py-3 text-right hover:bg-gray-50 text-gray-700 border-b transition font-medium flex justify-between items-center">
-                    <span>מחיר ושדרוג ל-Pro</span>
+                  <Link href="/pricing" className="px-4 py-3 text-start hover:bg-gray-50 text-gray-700 border-b transition font-medium flex justify-between items-center">
+                    <span>{t('מחיר ושדרוג ל-Pro', 'Pricing and Pro upgrade')}</span>
                   </Link>
                 )}
                 <button
-                  className="px-4 py-3 text-right hover:bg-blue-50 text-blue-700 border-b transition font-medium flex justify-between items-center"
+                  className="px-4 py-3 text-start hover:bg-blue-50 text-blue-700 border-b transition font-medium flex justify-between items-center"
                   onClick={() => { setShowSettings(false); setShowSubscription(true); }}
                 >
-                  <span>ניהול מנוי</span>
+                  <span>{t('ניהול מנוי', 'Manage plan')}</span>
                   
                 </button>
                 <a
-                  href={supportWhatsappUrl(isPro ? 'היי, אני מנוי Pro ואשמח לעזרה עם האתר שלי.' : 'היי, אשמח לשמוע פרטים נוספים על חבילת ה-Pro של Opnyx.')}
+                  href={supportWhatsappUrl(isPro ? t('היי, אני מנוי Pro ואשמח לעזרה עם האתר שלי.', 'Hi, I am a Pro subscriber and would like help with my site.') : t('היי, אשמח לשמוע פרטים נוספים על חבילת ה-Pro של Opnyx.', 'Hi, I would like to hear more about the Opnyx Pro plan.'))}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-3 text-right hover:bg-green-50 text-green-700 border-b transition font-medium flex justify-between items-center"
+                  className="px-4 py-3 text-start hover:bg-green-50 text-green-700 border-b transition font-medium flex justify-between items-center"
                 >
-                  <span>תמיכה בוואטסאפ</span>
+                  <span>{t('תמיכה בוואטסאפ', 'WhatsApp support')}</span>
                   
                 </a>
                 <button
-                  className="px-4 py-3 text-right hover:bg-red-50 text-red-600 transition font-medium flex justify-between items-center"
+                  className="px-4 py-3 text-start hover:bg-red-50 text-red-600 transition font-medium flex justify-between items-center"
                   onClick={handleLogout}
                 >
-                  <span>התנתקות</span>
+                  <span>{t('התנתקות', 'Log out')}</span>
                   
                 </button>
               </div>
@@ -471,7 +484,7 @@ export default function DashboardPage() {
               onClick={handleCreateNewSite}
               className="bg-gray-900 text-white px-6 py-2.5 rounded-full font-semibold shadow-lg shadow-gray-900/20 hover:bg-gray-800 transition-all hover:scale-105 active:scale-95 text-sm flex items-center gap-2"
             >
-              <span>+ יצירת אתר</span>
+              <span>{t('+ יצירת אתר', '+ New site')}</span>
             </button>
           </div>
         </div>
@@ -480,33 +493,33 @@ export default function DashboardPage() {
       <main className="p-6 md:p-12 max-w-7xl mx-auto">
         <header className="mb-12">
           <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-3 tracking-tight">
-            הדשבורד שלי
+            {t('הדשבורד שלי', 'My dashboard')}
           </h1>
-          <p className="text-gray-500 text-lg">כאן תוכל לנהל את האתרים שלך ולעקוב אחר התורים של הלקוחות.</p>
+          <p className="text-gray-500 text-lg">{t('כאן תוכל לנהל את האתרים שלך ולעקוב אחר התורים של הלקוחות.', 'Manage your sites and keep track of customer bookings.')}</p>
 
           {/* פעולות מהירות */}
           <div className="flex flex-wrap gap-3 mt-6">
             <button onClick={handleCreateNewSite} className="bg-gray-900 text-white px-5 py-3 rounded-xl font-bold text-sm hover:bg-black transition-colors">
-              יצירת אתר חדש
+              {t('יצירת אתר חדש', 'Create a new site')}
             </button>
             {isPro ? (
               <button onClick={() => setShowSubscription(true)} className="bg-white border border-gray-200 text-gray-700 px-5 py-3 rounded-xl font-bold text-sm hover:bg-gray-50 transition-colors">
-                ניהול מנוי
+                {t('ניהול מנוי', 'Manage plan')}
               </button>
             ) : (
               sites.length > 0 && (
                 <Link href="/pricing" className="bg-blue-600 text-white px-5 py-3 rounded-xl font-bold text-sm hover:bg-blue-700 transition-colors">
-                  פרסום האתר ושדרוג ל-Pro
+                  {t('פרסום האתר ושדרוג ל-Pro', 'Publish your site with Pro')}
                 </Link>
               )
             )}
             <a
-              href={supportWhatsappUrl(isPro ? 'היי, אני מנוי Pro ואשמח לעזרה עם האתר שלי.' : 'היי, אשמח לעזרה עם האתר שלי ב-Opnyx.')}
+              href={supportWhatsappUrl(isPro ? t('היי, אני מנוי Pro ואשמח לעזרה עם האתר שלי.', 'Hi, I am a Pro subscriber and would like help with my site.') : t('היי, אשמח לעזרה עם האתר שלי ב-Opnyx.', 'Hi, I would like help with my Opnyx site.'))}
               target="_blank"
               rel="noopener noreferrer"
               className="bg-white border border-gray-200 text-gray-700 px-5 py-3 rounded-xl font-bold text-sm hover:bg-gray-50 transition-colors"
             >
-              שאלה? כתבו לנו בוואטסאפ
+              {t('שאלה? כתבו לנו בוואטסאפ', 'Questions? Message us on WhatsApp')}
             </a>
           </div>
         </header>
@@ -517,7 +530,7 @@ export default function DashboardPage() {
           return (
             <StaffManager
               siteId={site.id}
-              businessName={site.content?.businessName || site.name || 'העסק'}
+              businessName={site.content?.businessName || site.name || t('העסק', 'The business')}
               serviceNames={(site.content?.services || []).map((v: any) => v.name).filter(Boolean)}
               staff={staffList}
               onRefresh={fetchStaff}
@@ -529,20 +542,20 @@ export default function DashboardPage() {
         {/* --- איך נמצאים בגוגל --- */}
         {sites.some((s: any) => s.is_pro) && (
           <section className="mb-12 bg-blue-50 border border-blue-100 rounded-3xl p-6 md:p-8">
-            <h2 className="text-xl md:text-2xl font-black text-gray-900 mb-2">איך הלקוחות ימצאו אתכם בגוגל?</h2>
+            <h2 className="text-xl md:text-2xl font-black text-gray-900 mb-2">{t('איך הלקוחות ימצאו אתכם בגוגל?', 'How will customers find you on Google?')}</h2>
             <p className="text-gray-600 text-sm mb-4 leading-relaxed">
-              כשמחפשים &quot;קצביה בירושלים&quot;, גוגל מציג קודם את <strong>המפה והעסקים עם פרופיל</strong>, ואחר כך אתרים. האתר שלכם מוכן לגוגל, ופרופיל חינמי יעזור לו מאוד:
+              {t('כשמחפשים "קצביה בירושלים", גוגל מציג קודם את', 'When people search for "butcher in Jerusalem", Google first shows')} <strong>{t('המפה והעסקים עם פרופיל', 'the map and businesses with a profile')}</strong>{t(', ואחר כך אתרים. האתר שלכם מוכן לגוגל, ופרופיל חינמי יעזור לו מאוד:', ', and only then websites. Your site is ready for Google, and a free profile will help it a lot:')}
             </p>
-            <ol className="list-decimal pr-5 space-y-1.5 text-sm text-gray-700 mb-5">
-              <li>פתחו פרופיל בחינם ב-Google Business Profile, עם אותו שם וכתובת כמו באתר.</li>
-              <li>הוסיפו בפרופיל את קישור האתר, שעות פעילות ותמונות.</li>
-              <li>בקשו מלקוחות מרוצים לכתוב ביקורת בגוגל.</li>
-              <li>שתפו את קישור האתר בוואטסאפ, באינסטגרם ובפייסבוק. קישורים מביאים אמינות וגולשים.</li>
+            <ol className="list-decimal ps-5 space-y-1.5 text-sm text-gray-700 mb-5">
+              <li>{t('פתחו פרופיל בחינם ב-Google Business Profile, עם אותו שם וכתובת כמו באתר.', 'Open a free Google Business Profile, with the same name and address as on your site.')}</li>
+              <li>{t('הוסיפו בפרופיל את קישור האתר, שעות פעילות ותמונות.', 'Add your site link, opening hours and photos to the profile.')}</li>
+              <li>{t('בקשו מלקוחות מרוצים לכתוב ביקורת בגוגל.', 'Ask happy customers to write a Google review.')}</li>
+              <li>{t('שתפו את קישור האתר בוואטסאפ, באינסטגרם ובפייסבוק. קישורים מביאים אמינות וגולשים.', 'Share your site link on WhatsApp, Instagram and Facebook. Links bring trust and visitors.')}</li>
             </ol>
             <a href="https://business.google.com" target="_blank" rel="noopener noreferrer" className="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2.5 rounded-full text-sm">
-              לפתיחת פרופיל בגוגל
+              {t('לפתיחת פרופיל בגוגל', 'Open a Google profile')}
             </a>
-            <p className="text-xs text-gray-500 mt-3">דירוג בגוגל לוקח זמן (שבועות עד חודשים) ותלוי בתחרות. אי אפשר להבטיח מקום מסוים.</p>
+            <p className="text-xs text-gray-500 mt-3">{t('דירוג בגוגל לוקח זמן (שבועות עד חודשים) ותלוי בתחרות. אי אפשר להבטיח מקום מסוים.', 'Ranking on Google takes time (weeks to months) and depends on competition. No specific position can be guaranteed.')}</p>
           </section>
         )}
 
@@ -552,11 +565,11 @@ export default function DashboardPage() {
         <section className="mb-16">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">יומן תורים</h2>
-              <p className="text-gray-500 text-sm mt-1">כל הלקוחות שקבעו תורים אצל העסקים שלך</p>
+              <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">{t('יומן תורים', 'Bookings')}</h2>
+              <p className="text-gray-500 text-sm mt-1">{t('כל הלקוחות שקבעו תורים אצל העסקים שלך', 'Every customer who booked with your businesses')}</p>
             </div>
             <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-full p-1">
-              {([['week', 'יומן שבועי'], ['list', `רשימה (${appointments.length})`]] as const).map(([key, label]) => (
+              {([['week', t('יומן שבועי', 'Week view')], ['list', `${t('רשימה', 'List')} (${appointments.length})`]] as const).map(([key, label]) => (
                 <button key={key} onClick={() => setApptView(key)} className={`px-4 py-1.5 rounded-full text-sm font-bold ${apptView === key ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}>{label}</button>
               ))}
             </div>
@@ -565,7 +578,7 @@ export default function DashboardPage() {
           {apptNotice && (
             <div role="status" className="mb-4 flex items-center justify-between gap-3 bg-green-50 border border-green-200 text-green-900 rounded-2xl px-4 py-3 text-sm font-bold">
               <span>{apptNotice}</span>
-              <button type="button" onClick={() => setApptNotice('')} aria-label="סגור" className="text-green-700 px-2 text-lg">&times;</button>
+              <button type="button" onClick={() => setApptNotice('')} aria-label={t('סגור', 'Close')} className="text-green-700 px-2 text-lg">&times;</button>
             </div>
           )}
 
@@ -582,17 +595,17 @@ export default function DashboardPage() {
             />
           ) : appointments.length === 0 ? (
             <div className="bg-white rounded-3xl border border-gray-100 p-8 text-center text-gray-400 shadow-sm">
-              <p>אין תורים להצגה כרגע (או שכל התורים עברו). ברגע שמישהו יקבע תור עתידי, הוא יופיע כאן מיד!</p>
+              <p>{t('אין תורים להצגה כרגע (או שכל התורים עברו). ברגע שמישהו יקבע תור עתידי, הוא יופיע כאן מיד!', 'No bookings to show right now (or all of them are in the past). As soon as someone books, it will show up here.')}</p>
               {(() => {
                 const published = sites.find((s: any) => s.is_pro);
                 if (!published) return null;
                 return (
                   <div className="mt-5 flex flex-wrap justify-center gap-3">
                     <button onClick={() => copySiteLink(published)} className="bg-blue-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-blue-700 transition-colors">
-                      {copiedId === published.id ? 'הקישור הועתק' : 'העתק קישור לשליחה ללקוחות'}
+                      {copiedId === published.id ? t('הקישור הועתק', 'Link copied') : t('העתק קישור לשליחה ללקוחות', 'Copy link to send to customers')}
                     </button>
                     <button onClick={() => shareSiteLink(published)} className="bg-green-50 text-green-700 border border-green-100 px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-green-100 transition-colors">
-                      שיתוף בוואטסאפ
+                      {t('שיתוף בוואטסאפ', 'Share on WhatsApp')}
                     </button>
                   </div>
                 );
@@ -601,15 +614,15 @@ export default function DashboardPage() {
           ) : (
             <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-right border-collapse">
+                <table className="w-full text-start border-collapse">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-100 text-sm font-bold text-gray-500">
-                      <th className="py-4 px-6">שם הלקוח</th>
-                      <th className="py-4 px-6">טלפון נייד</th>
-                      <th className="py-4 px-6">מועד התור והשירות</th>
-                      <th className="py-4 px-6">שייך לאתר</th>
-                      {staffList.length > 0 && <th className="py-4 px-6">מטפל</th>}
-                      <th className="py-4 px-6">תזכורת</th>
+                      <th className="py-4 px-6">{t('שם הלקוח', 'Customer')}</th>
+                      <th className="py-4 px-6">{t('טלפון נייד', 'Mobile')}</th>
+                      <th className="py-4 px-6">{t('מועד התור והשירות', 'Time and service')}</th>
+                      <th className="py-4 px-6">{t('שייך לאתר', 'Site')}</th>
+                      {staffList.length > 0 && <th className="py-4 px-6">{t('מטפל', 'Staff')}</th>}
+                      <th className="py-4 px-6">{t('תזכורת', 'Reminder')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 text-sm font-medium text-gray-700">
@@ -624,19 +637,19 @@ export default function DashboardPage() {
                             </a>
                           </td>
                           <td className="py-4 px-6">
-                            {dayLabel(appt.starts_at) && (
-                              <span className="ml-2 bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full">{dayLabel(appt.starts_at)}</span>
+                            {dayLabel(appt.starts_at, t.lang) && (
+                              <span className="me-2 bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full">{dayLabel(appt.starts_at, t.lang)}</span>
                             )}
-                            {formatApptDate(appt.date)}
+                            {apptDate(appt.date)}
                           </td>
                           <td className="py-4 px-6 text-gray-500">
-                            {matchingSite?.name || 'אתר עסקי'}
+                            {matchingSite?.name || t('אתר עסקי', 'Business site')}
                           </td>
                           {staffList.length > 0 && (
                             <td className="py-4 px-6 text-gray-700">{staffList.find((m) => m.id === appt.staff_id)?.name || '-'}</td>
                           )}
                           <td className="py-4 px-6">
-                            <ReminderButton appt={appt} businessName={matchingSite?.content?.businessName || matchingSite?.name || 'העסק'} />
+                            <ReminderButton appt={appt} businessName={matchingSite?.content?.businessName || matchingSite?.name || t('העסק', 'The business')} />
                           </td>
                         </tr>
                       );
@@ -653,11 +666,11 @@ export default function DashboardPage() {
           <section className="mb-16">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">ביקורות</h2>
-                <p className="text-gray-500 text-sm mt-1">אפשר להסתיר ביקורת מזויפת או פוגענית. ביקורת מוסתרת לא מוצגת בכלל באתר.</p>
+                <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">{t('ביקורות', 'Reviews')}</h2>
+                <p className="text-gray-500 text-sm mt-1">{t('אפשר להסתיר ביקורת מזויפת או פוגענית. ביקורת מוסתרת לא מוצגת בכלל באתר.', 'You can hide a fake or abusive review. A hidden review is not shown on the site at all.')}</p>
               </div>
               <span className="bg-amber-50 text-amber-700 px-4 py-1.5 rounded-full font-bold text-sm border border-amber-100">
-                סה&quot;כ: {reviews.length}
+                {t('סה"כ:', 'Total:')} {reviews.length}
               </span>
             </div>
             <div className="grid md:grid-cols-2 gap-4">
@@ -668,16 +681,16 @@ export default function DashboardPage() {
                       <p className="font-bold text-gray-900">{review.name}</p>
                       <p className="text-xs text-gray-400">{review.siteName}{review.appointmentDate ? ` · ${review.appointmentDate}` : ''}</p>
                     </div>
-                    <span className="text-amber-400 text-lg whitespace-nowrap" aria-label={`${review.rating} כוכבים`}>{'★'.repeat(review.rating)}</span>
+                    <span className="text-amber-400 text-lg whitespace-nowrap" aria-label={`${review.rating} ${t('כוכבים', 'stars')}`}>{'★'.repeat(review.rating)}</span>
                   </div>
                   {review.comment && <p className="text-gray-700 text-sm">&quot;{review.comment}&quot;</p>}
                   <div className="flex items-center justify-between mt-auto pt-2 border-t border-gray-50">
-                    <span className={`text-xs font-bold ${review.hidden ? 'text-gray-500' : 'text-green-600'}`}>{review.hidden ? 'מוסתרת מהאתר' : 'מוצגת באתר'}</span>
+                    <span className={`text-xs font-bold ${review.hidden ? 'text-gray-500' : 'text-green-600'}`}>{review.hidden ? t('מוסתרת מהאתר', 'Hidden from the site') : t('מוצגת באתר', 'Shown on the site')}</span>
                     <button
                       onClick={() => toggleReviewHidden(review)}
                       className={`text-sm font-bold px-4 py-1.5 rounded-full transition-colors ${review.hidden ? 'bg-green-50 text-green-700 hover:bg-green-100' : 'bg-red-50 text-red-600 hover:bg-red-100'}`}
                     >
-                      {review.hidden ? 'הצג שוב' : 'הסתר'}
+                      {review.hidden ? t('הצג שוב', 'Show again') : t('הסתר', 'Hide')}
                     </button>
                   </div>
                 </div>
@@ -688,25 +701,25 @@ export default function DashboardPage() {
 
         {/* --- אזור ניהול האתרים --- */}
         <header className="mb-8 flex items-center justify-between gap-4">
-          <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">הפרויקטים שלי</h2>
+          <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">{t('הפרויקטים שלי', 'My sites')}</h2>
           {sites.length > 0 && (
             <button onClick={handleCreateNewSite} className="bg-gray-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-black transition-colors whitespace-nowrap">
-              יצירת אתר חדש
+              {t('יצירת אתר חדש', 'Create a new site')}
             </button>
           )}
         </header>
 
         {sites.length === 0 ? (
           <div className="bg-white/60 backdrop-blur-lg rounded-[2rem] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-20 text-center max-w-3xl mx-auto transition-all">
-            <h2 className="text-3xl font-bold text-gray-800 mb-4 tracking-tight">הקנבס שלך ריק</h2>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4 tracking-tight">{t('הקנבס שלך ריק', 'Your canvas is empty')}</h2>
             <p className="text-gray-500 mb-10 text-lg max-w-md mx-auto leading-relaxed">
-              הגיע הזמן להפוך את הרעיון שלך למציאות. תן לבינה המלאכותית שלנו לבנות עבורך אתר מושלם תוך פחות מדקה.
+              {t('הגיע הזמן להפוך את הרעיון שלך למציאות. תן לבינה המלאכותית שלנו לבנות עבורך אתר מושלם תוך פחות מדקה.', 'Time to turn your idea into reality. Let our AI build you a great website in under a minute.')}
             </p>
             <button 
               onClick={handleCreateNewSite}
               className="inline-flex items-center gap-2 bg-blue-600 text-white px-10 py-4 rounded-full font-bold text-lg shadow-xl shadow-blue-600/20 hover:bg-blue-700 transition-all hover:-translate-y-1"
             >
-              התחל פרויקט חדש
+              {t('התחל פרויקט חדש', 'Start a new site')}
             </button>
           </div>
         ) : (
@@ -722,11 +735,11 @@ export default function DashboardPage() {
                   onClick={() => handleEdit(site)}
                   className="h-48 flex items-center justify-center relative p-6 text-center overflow-hidden cursor-pointer" 
                   style={{ backgroundColor: site.content?.themeColor || '#2563eb' }}
-                  title="לחץ כאן כדי להיכנס ולערוך את האתר"
+                  title={t('לחץ כאן כדי להיכנס ולערוך את האתר', 'Click to edit the site')}
                 >
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
                   <h3 className="text-2xl font-black text-white drop-shadow-md leading-tight relative z-10 transform group-hover:scale-105 transition-transform duration-500">
-                    {site.content?.heroTitle?.substring(0, 40) || 'אתר ללא כותרת'}
+                    {site.content?.heroTitle?.substring(0, 40) || t('אתר ללא כותרת', 'Untitled site')}
                     {site.content?.heroTitle?.length > 40 ? '...' : ''}
                   </h3>
                 </div>
@@ -734,21 +747,21 @@ export default function DashboardPage() {
                 <div className="p-8 flex flex-col flex-grow bg-white relative">
                   
                   {site.is_pro ? (
-                    <div className="absolute -top-5 right-8 bg-white px-4 py-1.5 rounded-full text-xs font-bold text-green-600 shadow-md border border-gray-100 flex items-center gap-2 pointer-events-none">
+                    <div className="absolute -top-5 start-8 bg-white px-4 py-1.5 rounded-full text-xs font-bold text-green-600 shadow-md border border-gray-100 flex items-center gap-2 pointer-events-none">
                       <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                      באוויר
+                      {t('באוויר', 'Live')}
                     </div>
                   ) : (
-                    <Link href="/checkout" className="absolute -top-5 right-8 bg-orange-50 px-4 py-1.5 rounded-full text-xs font-bold text-orange-600 shadow-md border border-orange-200 flex items-center gap-2 hover:bg-orange-100">
+                    <Link href="/checkout" className="absolute -top-5 start-8 bg-orange-50 px-4 py-1.5 rounded-full text-xs font-bold text-orange-600 shadow-md border border-orange-200 flex items-center gap-2 hover:bg-orange-100">
                       <div className="w-2 h-2 bg-orange-400 rounded-full"></div>
-                      טיוטה, לחצו לפרסום
+                      {t('טיוטה, לחצו לפרסום', 'Draft, click to publish')}
                     </Link>
                   )}
 
                   <h4 
                     onClick={() => handleEdit(site)}
                     className="text-xl font-bold text-gray-900 mb-2 mt-2 cursor-pointer hover:text-blue-600 transition-colors"
-                    title="לחץ לעריכת האתר"
+                    title={t('לחץ לעריכת האתר', 'Click to edit the site')}
                   >
                     {site.name}
                   </h4>
@@ -756,12 +769,12 @@ export default function DashboardPage() {
                   {/* --- תוספת הצפיות החכמה והחסימה שלה --- */}
                   <div className="flex items-center justify-between mb-6 border-b border-gray-50 pb-4">
                     <p className="text-sm text-gray-500 font-medium">
-                      עודכן: {new Date(site.created_at).toLocaleDateString('he-IL')}
+                      {t('עודכן:', 'Updated:')} {new Date(site.created_at).toLocaleDateString(dateLocale)}
                     </p>
                     
                     {isPro ? (
                       <div className="flex items-center gap-1.5 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold shadow-sm">
-                        {site.views || 0} צפיות
+                        {site.views || 0} {t('צפיות', 'views')}
                       </div>
                     ) : (
                       <div 
@@ -770,9 +783,9 @@ export default function DashboardPage() {
                           router.push('/pricing');
                         }}
                         className="flex items-center gap-1.5 bg-gray-100 text-gray-500 px-3 py-1 rounded-full text-xs font-bold shadow-sm cursor-pointer hover:bg-gray-200 transition-colors"
-                        title="שדרג ל-Pro כדי לראות סטטיסטיקות"
+                        title={t('שדרג ל-Pro כדי לראות סטטיסטיקות', 'Upgrade to Pro to see stats')}
                       >
-                        סטטיסטיקות ב-Pro
+                        {t('סטטיסטיקות ב-Pro', 'Stats with Pro')}
                       </div>
                     )}
                   </div>
@@ -780,25 +793,25 @@ export default function DashboardPage() {
                   {/* הפעולות הראשיות: עריכה, ופרסום או שיתוף */}
                   <div className="grid grid-cols-2 gap-3 mt-auto">
                     <button onClick={() => handleEdit(site)} className="bg-gray-900 text-white py-3 rounded-xl font-bold text-sm hover:bg-black transition-colors">
-                      עריכת האתר
+                      {t('עריכת האתר', 'Edit site')}
                     </button>
                     {site.is_pro ? (
                       <button onClick={() => copySiteLink(site)} className="bg-blue-600 text-white py-3 rounded-xl font-bold text-sm hover:bg-blue-700 transition-colors">
-                        {copiedId === site.id ? 'הקישור הועתק' : 'העתק קישור'}
+                        {copiedId === site.id ? t('הקישור הועתק', 'Link copied') : t('העתק קישור', 'Copy link')}
                       </button>
                     ) : (
                       <Link href="/checkout" className="bg-blue-600 text-white py-3 rounded-xl font-bold text-sm hover:bg-blue-700 transition-colors text-center">
-                        פרסום האתר
+                        {t('פרסום האתר', 'Publish site')}
                       </Link>
                     )}
                   </div>
                   {site.is_pro && (
                     <div className="grid grid-cols-2 gap-3 mt-3">
                       <button onClick={() => shareSiteLink(site)} className="bg-green-50 text-green-700 border border-green-100 py-3 rounded-xl font-bold text-sm hover:bg-green-100 transition-colors">
-                        שיתוף בוואטסאפ
+                        {t('שיתוף בוואטסאפ', 'Share on WhatsApp')}
                       </button>
                       <button onClick={() => setQrSite(site)} className="bg-white text-gray-800 border border-gray-200 py-3 rounded-xl font-bold text-sm hover:bg-gray-50 transition-colors">
-                        קוד QR
+                        {t('קוד QR', 'QR code')}
                       </button>
                     </div>
                   )}
@@ -810,21 +823,21 @@ export default function DashboardPage() {
                       target="_blank"
                       className="flex-1 bg-gray-50 border border-gray-100 text-gray-700 py-3 rounded-xl font-bold text-center hover:bg-gray-100 hover:text-gray-900 transition-all flex items-center justify-center gap-2 text-sm shadow-sm"
                     >
-                      צפה באתר
+                      {t('צפה באתר', 'View site')}
                     </Link>
                     
                     <button
                       onClick={() => setStaffSiteId(site.id)}
                       className="px-4 flex justify-center items-center bg-white border border-gray-100 text-gray-700 rounded-xl hover:bg-blue-50 hover:text-blue-700 transition-all text-sm font-bold shadow-sm"
-                      title="ניהול צוות"
+                      title={t('ניהול צוות', 'Manage staff')}
                     >
-                      צוות
+                      {t('צוות', 'Staff')}
                     </button>
                     <button 
                       onClick={() => handleDelete(site.id)}
                       className="w-14 flex justify-center items-center bg-white border border-gray-100 text-gray-400 rounded-xl hover:bg-red-50 hover:text-red-500 hover:border-red-100 transition-all text-lg shadow-sm"
-                      title="מחיקת פרויקט"
-                      aria-label="מחיקת פרויקט"
+                      title={t('מחיקת פרויקט', 'Delete site')}
+                      aria-label={t('מחיקת פרויקט', 'Delete site')}
                     >
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
                     </button>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { getAuthHeader } from '../utils/auth-client';
+import { useUiT } from './SiteLangContext';
 
 export type StaffMember = {
   id: string;
@@ -28,7 +29,8 @@ async function api(path: string, method: string, body?: unknown) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'שגיאה. נסו שוב.');
+  // בלי הודעה מהשרת: ההודעה הכללית מוצגת בשפת הממשק (ב-run)
+  if (!res.ok) throw new Error(data.error || '');
   return data;
 }
 
@@ -56,6 +58,7 @@ function ServicePicker({ all, value, onChange }: { all: string[]; value: string[
 
 // ניהול צוות של עסק: הוספת מטפל, קישור הזמנה, ובחירת השירותים שכל מטפל עושה.
 export default function StaffManager({ siteId, businessName, serviceNames, staff, onRefresh, onClose }: Props) {
+  const t = useUiT();
   const mine = staff.filter((s) => s.siteId === siteId);
   const [name, setName] = useState('');
   const [services, setServices] = useState<string[]>(serviceNames);
@@ -73,7 +76,7 @@ export default function StaffManager({ siteId, businessName, serviceNames, staff
       if (success) setMessage(success);
       onRefresh();
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'שגיאה');
+      setMessage((e instanceof Error && e.message) || t('שגיאה. נסו שוב.', 'Something went wrong. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -81,26 +84,29 @@ export default function StaffManager({ siteId, businessName, serviceNames, staff
 
   const inviteUrl = (token: string) => `${window.location.origin}/join/${token}`;
   const inviteText = (member: StaffMember) =>
-    `היי ${member.name}, הוזמנת להצטרף כמטפל/ת ב${businessName}. כדי לראות את היומן שלך ולהתחיל לקבל תורים, היכנס/י לקישור והירשם/י:\n${inviteUrl(member.inviteToken as string)}`;
+    t(
+      `היי ${member.name}, הוזמנת להצטרף כמטפל/ת ב${businessName}. כדי לראות את היומן שלך ולהתחיל לקבל תורים, היכנס/י לקישור והירשם/י:\n${inviteUrl(member.inviteToken as string)}`,
+      `Hi ${member.name}, you have been invited to join ${businessName} as staff. To see your calendar and start getting bookings, open the link and sign up:\n${inviteUrl(member.inviteToken as string)}`
+    );
 
   const add = () =>
     run(async () => {
       await api('/api/staff', 'POST', { siteId, name, services });
       setName('');
       setServices(serviceNames);
-    }, 'המטפל נוסף. עכשיו שלחו לו את קישור ההזמנה.');
+    }, t('המטפל נוסף. עכשיו שלחו לו את קישור ההזמנה.', 'Staff member added. Now send them the invite link.'));
 
   return (
-    <div className="fixed inset-0 z-[500] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
+    <div className="fixed inset-0 z-[500] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" dir={t.dir}>
       <div className="bg-white rounded-[2rem] w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
         <div className="bg-gray-50 px-6 py-5 border-b border-gray-100 flex justify-between items-center sticky top-0">
-          <h3 className="text-xl font-extrabold text-gray-800">הצוות של {businessName}</h3>
-          <button onClick={onClose} aria-label="סגור" className="text-gray-400 hover:text-gray-800 text-3xl">&times;</button>
+          <h3 className="text-xl font-extrabold text-gray-800">{t('הצוות של', 'Staff of')} {businessName}</h3>
+          <button onClick={onClose} aria-label={t('סגור', 'Close')} className="text-gray-400 hover:text-gray-800 text-3xl">&times;</button>
         </div>
 
         <div className="p-6 space-y-6">
           <p className="text-sm text-gray-500 leading-relaxed">
-            כשיש צוות, הלקוחות בוחרים אצל מי לקבוע תור, ולכל מטפל יש יומן ודשבורד משלו. אם גם אתם מטפלים, הוסיפו את עצמכם ואשרו את ההזמנה בקישור.
+            {t('כשיש צוות, הלקוחות בוחרים אצל מי לקבוע תור, ולכל מטפל יש יומן ודשבורד משלו. אם גם אתם מטפלים, הוסיפו את עצמכם ואשרו את ההזמנה בקישור.', 'With staff, customers choose who to book with, and each staff member has their own calendar and dashboard. If you also serve customers, add yourself and accept the invite link.')}
           </p>
 
           {mine.length > 0 && (
@@ -111,15 +117,15 @@ export default function StaffManager({ siteId, businessName, serviceNames, staff
                     <div>
                       <p className="font-bold text-gray-900">{m.name}</p>
                       <p className={`text-xs font-bold ${m.status === 'active' ? 'text-green-700' : 'text-amber-700'}`}>
-                        {m.status === 'active' ? '✓ הצטרף/ה' : 'מחכה לאישור ההזמנה'}
+                        {m.status === 'active' ? t('✓ הצטרף/ה', '✓ Joined') : t('מחכה לאישור ההזמנה', 'Waiting for the invite to be accepted')}
                       </p>
                     </div>
                     <button
                       disabled={busy}
-                      onClick={() => confirm(`להסיר את ${m.name} מהצוות? תורים שכבר נקבעו יישארו ביומן שלכם.`) && run(() => api(`/api/staff/${m.id}`, 'DELETE'))}
+                      onClick={() => confirm(t(`להסיר את ${m.name} מהצוות? תורים שכבר נקבעו יישארו ביומן שלכם.`, `Remove ${m.name} from the staff? Bookings already made stay in your calendar.`)) && run(() => api(`/api/staff/${m.id}`, 'DELETE'))}
                       className="text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-full px-3 py-1.5"
                     >
-                      הסר
+                      {t('הסר', 'Remove')}
                     </button>
                   </div>
 
@@ -132,9 +138,9 @@ export default function StaffManager({ siteId, businessName, serviceNames, staff
                           onClick={() => run(async () => { await api(`/api/staff/${m.id}`, 'PATCH', { services: editServices }); setEditingId(null); })}
                           className="bg-gray-900 text-white text-sm font-bold px-4 py-2 rounded-xl"
                         >
-                          שמור
+                          {t('שמור', 'Save')}
                         </button>
-                        <button onClick={() => setEditingId(null)} className="text-sm font-bold text-gray-500 px-3">ביטול</button>
+                        <button onClick={() => setEditingId(null)} className="text-sm font-bold text-gray-500 px-3">{t('ביטול', 'Cancel')}</button>
                       </div>
                     </div>
                   ) : (
@@ -142,13 +148,13 @@ export default function StaffManager({ siteId, businessName, serviceNames, staff
                       {m.services.map((s) => (
                         <span key={s} className="bg-blue-50 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-full">{s}</span>
                       ))}
-                      <button onClick={() => { setEditingId(m.id); setEditServices(m.services); }} className="text-xs font-bold text-gray-500 underline">שינוי שירותים</button>
+                      <button onClick={() => { setEditingId(m.id); setEditServices(m.services); }} className="text-xs font-bold text-gray-500 underline">{t('שינוי שירותים', 'Change services')}</button>
                     </div>
                   )}
 
                   {m.status === 'invited' && m.inviteToken && (
                     <div className="bg-gray-50 rounded-xl p-3 space-y-2">
-                      <p className="text-xs font-bold text-gray-600">קישור הזמנה (למטפל בלבד)</p>
+                      <p className="text-xs font-bold text-gray-600">{t('קישור הזמנה (למטפל בלבד)', 'Invite link (for the staff member only)')}</p>
                       <div className="flex flex-wrap gap-2">
                         <button
                           onClick={async () => {
@@ -157,12 +163,12 @@ export default function StaffManager({ siteId, businessName, serviceNames, staff
                               setCopiedId(m.id);
                               setTimeout(() => setCopiedId(null), 2000);
                             } catch {
-                              setMessage('לא הצלחנו להעתיק. סמנו והעתיקו ידנית: ' + inviteUrl(m.inviteToken as string));
+                              setMessage(t('לא הצלחנו להעתיק. סמנו והעתיקו ידנית: ', 'Could not copy. Select and copy it yourself: ') + inviteUrl(m.inviteToken as string));
                             }
                           }}
                           className="bg-white border border-gray-200 text-gray-700 text-sm font-bold px-4 py-2 rounded-xl hover:bg-gray-100"
                         >
-                          {copiedId === m.id ? '✓ הועתק' : 'העתק קישור'}
+                          {copiedId === m.id ? t('✓ הועתק', '✓ Copied') : t('העתק קישור', 'Copy link')}
                         </button>
                         <a
                           href={`https://wa.me/?text=${encodeURIComponent(inviteText(m))}`}
@@ -170,7 +176,7 @@ export default function StaffManager({ siteId, businessName, serviceNames, staff
                           rel="noopener noreferrer"
                           className="bg-[#15803d] hover:bg-[#166534] text-white text-sm font-bold px-4 py-2 rounded-xl"
                         >
-                          שלח בוואטסאפ
+                          {t('שלח בוואטסאפ', 'Send on WhatsApp')}
                         </a>
                       </div>
                     </div>
@@ -181,14 +187,14 @@ export default function StaffManager({ siteId, businessName, serviceNames, staff
           )}
 
           <div className="border-2 border-dashed border-gray-200 rounded-2xl p-4 space-y-3">
-            <p className="font-bold text-gray-800">הוספת מטפל</p>
-            <input className={inputCls} placeholder="שם המטפל (למשל דני)" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
+            <p className="font-bold text-gray-800">{t('הוספת מטפל', 'Add staff member')}</p>
+            <input className={inputCls} placeholder={t('שם המטפל (למשל דני)', 'Name (for example Dan)')} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
             <div>
-              <p className="text-xs font-bold text-gray-600 mb-2">אילו שירותים הוא עושה?</p>
+              <p className="text-xs font-bold text-gray-600 mb-2">{t('אילו שירותים הוא עושה?', 'Which services do they do?')}</p>
               <ServicePicker all={serviceNames} value={services} onChange={setServices} />
             </div>
             <button onClick={add} disabled={busy || name.trim().length < 2} className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 disabled:opacity-50">
-              הוסף וצור קישור הזמנה
+              {t('הוסף וצור קישור הזמנה', 'Add and create invite link')}
             </button>
           </div>
 
