@@ -4,6 +4,7 @@ import { siteOrigin } from './public-site';
 import { CONTACT_EMAIL } from './config';
 import { formatApptDate, toWhatsappNumber } from './reminders';
 import { israelNow } from './schedule';
+import { apptLangOf, apptTextIn, contentInLang, siteLangOf, type SiteLang } from './site-lang';
 
 // מיילים על תורים (דרך Brevo): ללקוח, לבעל העסק ולאיש הצוות. בלי BREVO_API_KEY פשוט לא נשלח כלום.
 // שליחה שנכשלה לא מפילה אף פעם את קביעת התור או את הביטול.
@@ -31,6 +32,7 @@ export type BookingEvent = {
   staffId?: string | null;
   date: string; // "2026-11-10 בשעה 11:30 (תספורת)"
   token?: string | null; // המזהה האקראי של התור, לקישורי "הוספה ליומן"
+  lang?: SiteLang | null; // השפה שבה הלקוח קבע (כפתור עברית/English). ריק = השפה הראשית של האתר
 };
 
 export type Audience = 'customer' | 'owner' | 'staff';
@@ -41,6 +43,12 @@ export type MailContext = {
   staffName?: string | null;
   siteUrl: string;
   origin: string;
+  // שפת אתר העסק. רק המיילים ללקוח עוברים לאנגלית; בעל העסק והצוות מקבלים עברית.
+  lang?: SiteLang;
+  // מועד התור כפי שהלקוח מכיר אותו: בשפה שלו ועם שם השירות המתורגם
+  customerDate?: string;
+  // שם העסק בשפה של הלקוח (באתר עם כפתור עברית/English)
+  customerBusinessName?: string;
 };
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -55,17 +63,20 @@ export function recipientsFor(event: Pick<BookingEvent, 'type' | 'by'>): Audienc
 
 export function buildBookingEmail(audience: Audience, event: BookingEvent, ctx: MailContext) {
   const isNew = event.type === 'new';
-  const when = oneLine(formatApptDate(event.date));
+  const en = audience === 'customer' && ctx.lang === 'en';
+  const t = (he: string, enText: string) => (en ? enText : he);
+  const dateText = formatApptDate(event.date);
+  const when = oneLine(audience === 'customer' && ctx.customerDate ? ctx.customerDate : en ? dateText.replace(' בשעה ', ' at ') : dateText);
   const customer = oneLine(event.customerName || '', 60) || 'לקוח';
-  const business = oneLine(ctx.businessName, 80);
+  const business = oneLine(audience === 'customer' && ctx.customerBusinessName ? ctx.customerBusinessName : ctx.businessName, 80);
 
-  const rows: Array<[string, string]> = [['עסק', business]];
+  const rows: Array<[string, string]> = [[t('עסק', 'Business'), business]];
   if (audience !== 'customer') rows.push(['לקוח', customer]);
-  rows.push(['מועד', when]);
-  if (ctx.staffName) rows.push(['אצל', oneLine(ctx.staffName, 60)]);
+  rows.push([t('מועד', 'When'), when]);
+  if (ctx.staffName) rows.push([t('אצל', 'With'), oneLine(ctx.staffName, 60)]);
 
   const phone = audience === 'customer' ? ctx.businessPhone : event.customerPhone;
-  if (phone) rows.push([audience === 'customer' ? 'טלפון העסק' : 'טלפון', oneLine(phone, 30)]);
+  if (phone) rows.push([audience === 'customer' ? t('טלפון העסק', 'Business phone') : 'טלפון', oneLine(phone, 30)]);
   const whatsapp = phone ? toWhatsappNumber(phone) : '';
 
   let title: string;
@@ -75,21 +86,21 @@ export function buildBookingEmail(audience: Audience, event: BookingEvent, ctx: 
   let footer: string;
 
   if (audience === 'customer' && event.type === 'reminder') {
-    title = 'תזכורת: יש לך תור מחר';
+    title = t('תזכורת: יש לך תור מחר', 'Reminder: you have an appointment tomorrow');
     subject = `${title}: ${business}, ${when}`;
-    note = 'אם לא תוכלו להגיע, בטלו עכשיו כדי שהשעה תתפנה ללקוח אחר.';
-    link = { label: 'התורים שלי: פרטים וביטול', url: `${ctx.origin}/my-appointments` };
-    footer = 'המייל נשלח כתזכורת לתור שקבעת באתר העסק.';
+    note = t('אם לא תוכלו להגיע, בטלו עכשיו כדי שהשעה תתפנה ללקוח אחר.', 'If you can’t make it, please cancel now so someone else can take the time.');
+    link = { label: t('התורים שלי: פרטים וביטול', 'My appointments: details and cancelling'), url: `${ctx.origin}/my-appointments` };
+    footer = t('המייל נשלח כתזכורת לתור שקבעת באתר העסק.', 'This is a reminder for an appointment you booked on the business’s website.');
   } else if (audience === 'customer') {
-    title = isNew ? 'התור שלך נקבע' : 'התור שלך בוטל';
+    title = isNew ? t('התור שלך נקבע', 'Your appointment is booked') : t('התור שלך בוטל', 'Your appointment was cancelled');
     subject = `${title}: ${business}, ${when}`;
     note = isNew
-      ? 'אם לא תוכלו להגיע, בטלו מראש כדי שהשעה תתפנה.'
-      : 'העסק ביטל את התור. אפשר לקבוע מועד חדש באתר העסק.';
+      ? t('אם לא תוכלו להגיע, בטלו מראש כדי שהשעה תתפנה.', 'If you can’t make it, please cancel in advance so the time is freed up.')
+      : t('העסק ביטל את התור. אפשר לקבוע מועד חדש באתר העסק.', 'The business cancelled this appointment. You can book a new time on their website.');
     link = isNew
-      ? { label: 'התורים שלי: פרטים וביטול', url: `${ctx.origin}/my-appointments` }
-      : { label: 'קביעת תור חדש', url: ctx.siteUrl };
-    footer = 'המייל נשלח כי נקבע תור מהחשבון שלך באתר העסק.';
+      ? { label: t('התורים שלי: פרטים וביטול', 'My appointments: details and cancelling'), url: `${ctx.origin}/my-appointments` }
+      : { label: t('קביעת תור חדש', 'Book a new appointment'), url: ctx.siteUrl };
+    footer = t('המייל נשלח כי נקבע תור מהחשבון שלך באתר העסק.', 'You got this e-mail because an appointment was booked from your account on the business’s website.');
   } else {
     title = isNew ? (audience === 'staff' ? 'נקבע אצלך תור חדש' : 'נקבע תור חדש') : audience === 'staff' ? 'תור אצלך בוטל' : 'תור בוטל';
     subject = `${title}: ${customer}, ${when}`;
@@ -101,7 +112,7 @@ export function buildBookingEmail(audience: Audience, event: BookingEvent, ctx: 
         : 'אפשר לכבות את ההתראות בעורך האתר, בתפריט ההגדרות.';
   }
 
-  const whatsappLabel = audience === 'customer' ? 'שליחת וואטסאפ לעסק' : 'שליחת וואטסאפ ללקוח';
+  const whatsappLabel = audience === 'customer' ? t('שליחת וואטסאפ לעסק', 'Message the business on WhatsApp') : 'שליחת וואטסאפ ללקוח';
   // ללקוח, על תור שעוד יתקיים: קישורים להוספת התור ליומן בטלפון
   const calendar =
     audience === 'customer' && event.type !== 'cancelled' && event.token
@@ -113,24 +124,25 @@ export function buildBookingEmail(audience: Audience, event: BookingEvent, ctx: 
     ...rows.map(([label, value]) => `${label}: ${value}`),
     note,
     `${link.label}: ${link.url}`,
-    calendar ? `הוספה ל-Google Calendar: ${calendar.google}
-הוספה ליומן באייפון או ב-Outlook: ${calendar.ics}` : '',
+    calendar ? `${t('הוספה ל-Google Calendar', 'Add to Google Calendar')}: ${calendar.google}
+${t('הוספה ליומן באייפון או ב-Outlook', 'Add to iPhone or Outlook calendar')}: ${calendar.ics}` : '',
     whatsapp ? `${whatsappLabel}: https://wa.me/${whatsapp}` : '',
     footer,
   ]
     .filter(Boolean)
     .join('\n');
 
-  const html = `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;background:#f4f4f5;font-family:Arial,sans-serif;color:#18181b">
-<div dir="rtl" style="max-width:480px;margin:0 auto;padding:24px 16px;text-align:right">
+  const dir = en ? 'ltr' : 'rtl';
+  const html = `<!doctype html><html lang="${en ? 'en' : 'he'}" dir="${dir}"><body style="margin:0;background:#f4f4f5;font-family:Arial,sans-serif;color:#18181b">
+<div dir="${dir}" style="max-width:480px;margin:0 auto;padding:24px 16px;text-align:${en ? 'left' : 'right'}">
 <div style="background:#ffffff;border-radius:12px;padding:24px">
 <h1 style="margin:0 0 16px;font-size:22px">${escapeHtml(title)}</h1>
-<table dir="rtl" style="border-collapse:collapse;font-size:16px;line-height:1.5">
-${rows.map(([label, value]) => `<tr><td style="padding:4px 0 4px 16px;color:#71717a;white-space:nowrap">${label}</td><td style="padding:4px 0;font-weight:bold">${escapeHtml(value)}</td></tr>`).join('\n')}
+<table dir="${dir}" style="border-collapse:collapse;font-size:16px;line-height:1.5">
+${rows.map(([label, value]) => `<tr><td style="padding:${en ? '4px 16px 4px 0' : '4px 0 4px 16px'};color:#71717a;white-space:nowrap">${label}</td><td style="padding:4px 0;font-weight:bold">${escapeHtml(value)}</td></tr>`).join('\n')}
 </table>
 ${note ? `<p style="margin:16px 0 0">${note}</p>` : ''}
 <p style="margin:24px 0 0"><a href="${escapeHtml(link.url)}" style="display:inline-block;background:#18181b;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">${link.label}</a></p>
-${calendar ? `<p style="margin:16px 0 0;font-size:15px">הוספה ליומן: <a href="${escapeHtml(calendar.google)}" style="color:#1d4ed8;font-weight:bold">Google</a> | <a href="${escapeHtml(calendar.ics)}" style="color:#1d4ed8;font-weight:bold">אייפון או Outlook</a></p>` : ''}
+${calendar ? `<p style="margin:16px 0 0;font-size:15px">${t('הוספה ליומן', 'Add to calendar')}: <a href="${escapeHtml(calendar.google)}" style="color:#1d4ed8;font-weight:bold">Google</a> | <a href="${escapeHtml(calendar.ics)}" style="color:#1d4ed8;font-weight:bold">${t('אייפון או Outlook', 'iPhone or Outlook')}</a></p>` : ''}
 ${whatsapp ? `<p style="margin:12px 0 0"><a href="https://wa.me/${whatsapp}" style="color:#15803d;font-weight:bold">${whatsappLabel}</a></p>` : ''}
 </div>
 <p style="font-size:12px;color:#71717a;margin:12px 4px 0">${footer}</p>
@@ -199,7 +211,11 @@ export async function sendBookingEmails(event: BookingEvent) {
       staffName: staff?.name ?? null,
       siteUrl: slug ? `${origin}/b/${encodeURIComponent(slug)}` : `${origin}/site/${event.siteId}`,
       origin,
+      lang: event.lang ?? siteLangOf(site.content),
     };
+    ctx.customerDate = apptTextIn(formatApptDate(event.date), site.content, ctx.lang ?? 'he');
+    const shown = contentInLang(site.content ?? {}, ctx.lang ?? 'he');
+    if (typeof shown.businessName === 'string' && shown.businessName.trim()) ctx.customerBusinessName = shown.businessName;
 
     const userIds: Record<Audience, string | null> = {
       customer: event.customerUserId ?? null,
@@ -234,7 +250,8 @@ export async function sendTomorrowReminders(limit = 100): Promise<number> {
 
   const { data: rows, error } = await supabase
     .from('appointments')
-    .select('id, site_id, token, date, customer_name, customer_phone, customer_user_id, staff_id')
+    // * ולא רשימת עמודות: כך זה עובד גם לפני שנוספה עמודת language
+    .select('*')
     .gte('starts_at', `${day}T00:00:00`)
     .lt('starts_at', `${day}T23:59:59`)
     .is('reminder_sent_at', null)
@@ -266,6 +283,7 @@ export async function sendTomorrowReminders(limit = 100): Promise<number> {
       staffId: r.staff_id,
       date: r.date,
       token: r.token,
+      lang: apptLangOf(r),
     });
     sent++;
   }

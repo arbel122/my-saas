@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { getAuthHeader } from '@/app/utils/auth-client';
+import { dirOf, tr, type SiteLang } from '@/app/utils/site-lang';
 
 type AppointmentInfo = {
   customerName: string;
@@ -11,6 +12,7 @@ type AppointmentInfo = {
   googleReviewUrl?: string | null;
   reviewed: boolean;
   canReview: boolean;
+  language?: SiteLang;
 };
 
 export default function ReviewPage() {
@@ -28,6 +30,15 @@ export default function ReviewPage() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string>('');
+  // שפת אתר העסק. עד שהתור נטען: לפי ?lang=en בקישור
+  const [linkLang, setLinkLang] = useState<SiteLang>('he');
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('lang') === 'en') setLinkLang('en');
+  }, []);
+  const lang: SiteLang = appointment?.language ?? linkLang;
+  const t = (he: string, en: string) => tr(lang, he, en);
+  const dir = dirOf(lang);
+  const enDate = (d: string) => (lang === 'en' ? d.replace(/^(\d{4})-(\d{2})-(\d{2})/, '$3/$2/$1').replace(' בשעה ', ' at ') : d);
 
   useEffect(() => {
     async function fetchDetails() {
@@ -67,13 +78,13 @@ export default function ReviewPage() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        setSubmitError(data.error || 'אירעה שגיאה בשמירת הביקורת. נסו שוב.');
+        setSubmitError(t(data.error || 'אירעה שגיאה בשמירת הביקורת. נסו שוב.', 'Could not save your review. Please try again.'));
         return;
       }
 
       setIsSubmitted(true);
     } catch {
-      setSubmitError('אירעה שגיאה בשמירת הביקורת. בדקו את החיבור ונסו שוב.');
+      setSubmitError(t('אירעה שגיאה בשמירת הביקורת. בדקו את החיבור ונסו שוב.', 'Could not save your review. Check your connection and try again.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -81,21 +92,21 @@ export default function ReviewPage() {
 
   if (isLoading) {
     return (
-      <div dir="rtl" className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-gray-500 font-bold text-lg">טוען את פרטי התור...</div>
+      <div dir={dir} lang={lang} className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-gray-500 font-bold text-lg">{t('טוען את פרטי התור...', 'Loading your appointment...')}</div>
       </div>
     );
   }
 
   if (needsLogin) {
     return (
-      <div dir="rtl" className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <div dir={dir} lang={lang} className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
         <div className="bg-white rounded-[2rem] p-8 max-w-md w-full shadow-xl border border-gray-100 text-center">
           <div className="text-5xl mb-3">🔐</div>
-          <h1 className="text-2xl font-extrabold text-gray-900 mb-2">צריך להתחבר</h1>
-          <p className="text-gray-600 mb-6">התחברו לחשבון שקבע את התור כדי להשאיר ביקורת.</p>
+          <h1 className="text-2xl font-extrabold text-gray-900 mb-2">{t('צריך להתחבר', 'Please sign in')}</h1>
+          <p className="text-gray-600 mb-6">{t('התחברו לחשבון שקבע את התור כדי להשאיר ביקורת.', 'Sign in to the account that booked the appointment to leave a review.')}</p>
           <a href={`/login?next=${encodeURIComponent(`/review/${token}`)}`} className="block w-full bg-gray-900 text-white font-bold py-3.5 rounded-xl hover:bg-black transition-all">
-            התחברות / הרשמה
+            {t('התחברות / הרשמה', 'Sign in / Sign up')}
           </a>
         </div>
       </div>
@@ -104,15 +115,15 @@ export default function ReviewPage() {
 
   if (notFound || !appointment) {
     return (
-      <div dir="rtl" className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <div dir={dir} lang={lang} className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
         <div className="bg-white rounded-[2rem] p-8 max-w-md w-full shadow-xl border border-gray-100 text-center">
-          <h1 className="text-2xl font-extrabold text-gray-900 mb-2">הקישור לא תקין</h1>
-          <p className="text-gray-600 mb-6">לא מצאנו את התור. ייתכן שהוא בוטל או שהקישור שגוי.</p>
+          <h1 className="text-2xl font-extrabold text-gray-900 mb-2">{t('הקישור לא תקין', 'This link is not valid')}</h1>
+          <p className="text-gray-600 mb-6">{t('לא מצאנו את התור. ייתכן שהוא בוטל או שהקישור שגוי.', 'We could not find the appointment. It may have been cancelled, or the link is wrong.')}</p>
           <button
             onClick={() => router.push('/')}
             className="w-full bg-gray-900 text-white font-bold py-3.5 rounded-xl hover:bg-black transition-all"
           >
-            חזרה לדף הבית
+            {t('חזרה לדף הבית', 'Back to the home page')}
           </button>
         </div>
       </div>
@@ -121,13 +132,13 @@ export default function ReviewPage() {
 
   if (!appointment.canReview && !isSubmitted && !appointment.reviewed) {
     return (
-      <div dir="rtl" className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <div dir={dir} lang={lang} className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
         <div className="bg-white rounded-[2rem] p-8 max-w-md w-full shadow-xl border border-gray-100 text-center">
           <div className="text-6xl mb-4">⏳</div>
-          <h1 className="text-2xl font-extrabold text-gray-900 mb-2">עוד לא הגיע הזמן לביקורת</h1>
-          <p className="text-gray-600 mb-2">אפשר להשאיר ביקורת אחרי שהתור מתקיים.</p>
-          <p className="text-gray-800 font-bold mb-6">התור שלכם: {appointment.date}</p>
-          <p className="text-sm text-gray-500">שמרו את הקישור הזה וחזרו אליו אחרי התור.</p>
+          <h1 className="text-2xl font-extrabold text-gray-900 mb-2">{t('עוד לא הגיע הזמן לביקורת', 'It is not time for a review yet')}</h1>
+          <p className="text-gray-600 mb-2">{t('אפשר להשאיר ביקורת אחרי שהתור מתקיים.', 'You can leave a review after your appointment takes place.')}</p>
+          <p className="text-gray-800 font-bold mb-6">{t('התור שלכם:', 'Your appointment:')} {enDate(appointment.date)}</p>
+          <p className="text-sm text-gray-500">{t('שמרו את הקישור הזה וחזרו אליו אחרי התור.', 'Keep this link and come back to it after your appointment.')}</p>
         </div>
       </div>
     );
@@ -135,16 +146,16 @@ export default function ReviewPage() {
 
   if (isSubmitted || appointment.reviewed) {
     return (
-      <div dir="rtl" className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <div dir={dir} lang={lang} className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
         <div className="bg-white rounded-[2rem] p-8 max-w-md w-full shadow-xl border border-gray-100 text-center">
           <div className="text-6xl mb-4">⭐</div>
           <h1 className="text-2xl font-extrabold text-gray-900 mb-2">
-            {isSubmitted ? 'תודה רבה על חוות הדעת!' : 'כבר השארת ביקורת על התור הזה'}
+            {isSubmitted ? t('תודה רבה על חוות הדעת!', 'Thank you for your review!') : t('כבר השארת ביקורת על התור הזה', 'You already reviewed this appointment')}
           </h1>
           <p className="text-gray-600 mb-6">
             {isSubmitted
-              ? 'הדירוג והתגובה שלך נשמרו בהצלחה ועוזרים לנו להשתפר.'
-              : 'תודה! אפשר להשאיר ביקורת אחת לכל תור.'}
+              ? t('הדירוג והתגובה שלך נשמרו בהצלחה ועוזרים לנו להשתפר.', 'Your rating and comment were saved and help us improve.')
+              : t('תודה! אפשר להשאיר ביקורת אחת לכל תור.', 'Thank you! You can leave one review per appointment.')}
           </p>
           {isSubmitted && rating >= 4 && appointment.googleReviewUrl && (
             <a
@@ -153,14 +164,14 @@ export default function ReviewPage() {
               rel="noopener noreferrer"
               className="block w-full bg-blue-600 text-white font-bold py-3.5 rounded-xl hover:bg-blue-700 transition-all mb-3"
             >
-              שמחים שנהניתם! אפשר לכתוב גם בגוגל
+              {t('שמחים שנהניתם! אפשר לכתוב גם בגוגל', 'Glad you enjoyed it! You can also review us on Google')}
             </a>
           )}
           <button
             onClick={() => router.push('/')}
             className="w-full bg-gray-900 text-white font-bold py-3.5 rounded-xl hover:bg-black transition-all"
           >
-            חזרה לדף הבית
+            {t('חזרה לדף הבית', 'Back to the home page')}
           </button>
         </div>
       </div>
@@ -168,25 +179,25 @@ export default function ReviewPage() {
   }
 
   return (
-    <div dir="rtl" className="min-h-screen flex items-center justify-center bg-gray-50 p-4 font-sans">
+    <div dir={dir} lang={lang} className="min-h-screen flex items-center justify-center bg-gray-50 p-4 font-sans">
       <div className="bg-white rounded-[2.5rem] p-8 md:p-10 max-w-lg w-full shadow-2xl border border-gray-100">
         <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 text-center mb-2">
-          איך הייתה החוויה שלך?
+          {t('איך הייתה החוויה שלך?', 'How was your experience?')}
         </h1>
         <p className="text-gray-500 text-center mb-8 text-sm">
-          {appointment.siteName ? `דרג את השירות אצל ${appointment.siteName}` : 'נשמח לשמוע את חוות דעתך על התור'}
+          {appointment.siteName ? t(`דרג את השירות אצל ${appointment.siteName}`, `Rate the service at ${appointment.siteName}`) : t('נשמח לשמוע את חוות דעתך על התור', 'We would love to hear about your appointment')}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="flex flex-col items-center gap-2">
-            <label className="text-sm font-bold text-gray-700">דירוג בכוכבים:</label>
+            <label className="text-sm font-bold text-gray-700">{t('דירוג בכוכבים:', 'Star rating:')}</label>
             <div className="flex gap-2" dir="ltr">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
                   type="button"
                   onClick={() => setRating(star)}
-                  aria-label={`${star} כוכבים`}
+                  aria-label={t(`${star} כוכבים`, `${star} stars`)}
                   className="text-4xl transition-transform hover:scale-125 focus:outline-none"
                 >
                   {star <= rating ? '⭐' : '☆'}
@@ -196,13 +207,13 @@ export default function ReviewPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-2">חוות דעת מילולית:</label>
+            <label className="block text-sm font-bold text-gray-700 mb-2">{t('חוות דעת מילולית:', 'Your review:')}</label>
             <textarea
               rows={4}
               maxLength={1000}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="ספר לנו מה אהבת או מה ניתן לשפר..."
+              placeholder={t('ספר לנו מה אהבת או מה ניתן לשפר...', 'Tell us what you liked or what we could improve...')}
               className="w-full p-4 rounded-2xl border border-gray-200 bg-gray-50 text-gray-800 outline-none focus:border-blue-500 focus:bg-white transition-all resize-none text-sm font-medium"
             />
           </div>
@@ -216,10 +227,14 @@ export default function ReviewPage() {
             disabled={isSubmitting}
             className="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-4 rounded-2xl transition-all shadow-xl shadow-blue-600/20 disabled:opacity-50"
           >
-            {isSubmitting ? 'שומר ביקורת...' : 'שלח חוות דעת ✨'}
+            {isSubmitting ? t('שומר ביקורת...', 'Saving...') : t('שלח חוות דעת ✨', 'Send review ✨')}
           </button>
           <p className="text-xs text-gray-500 text-center leading-relaxed">
-            הביקורת תוצג באתר העסק בשם הפרטי שלך ובאות הראשונה של שם המשפחה. פרטים ב<a href="/privacy" target="_blank" className="underline">מדיניות הפרטיות</a>.
+            {lang === 'en' ? (
+              <>Your review will be shown on the business&apos;s site with your first name and the first letter of your last name. Details in the <a href="/privacy" target="_blank" className="underline">privacy policy</a>.</>
+            ) : (
+              <>הביקורת תוצג באתר העסק בשם הפרטי שלך ובאות הראשונה של שם המשפחה. פרטים ב<a href="/privacy" target="_blank" className="underline">מדיניות הפרטיות</a>.</>
+            )}
           </p>
         </form>
       </div>

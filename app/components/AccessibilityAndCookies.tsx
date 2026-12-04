@@ -8,6 +8,18 @@ export default function AccessibilityAndCookies() {
   const [highContrast, setHighContrast] = useState(false);
   const [largeText, setLargeText] = useState(false);
   const [showAccessMenu, setShowAccessMenu] = useState(false);
+  // אתר עסק באנגלית מסמן את עצמו ב-data-site-lang על <html> (SiteView)
+  const [en, setEn] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    const read = () => setEn(root.getAttribute('data-site-lang') === 'en');
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(root, { attributes: true, attributeFilter: ['data-site-lang'] });
+    return () => observer.disconnect();
+  }, []);
+  const t = (he: string, enText: string) => (en ? enText : he);
+  const dir = en ? 'ltr' : 'rtl';
 
   useEffect(() => {
     const consent = localStorage.getItem('cookieConsent');
@@ -25,25 +37,25 @@ export default function AccessibilityAndCookies() {
     <div className="consent">
       {/* === באנר קוקיז === */}
       {showCookieBanner && (
-        <div className="consent-bar" dir="rtl" role="region" aria-label="הודעת עוגיות">
+        <div className="consent-bar" dir={dir} role="region" aria-label={t('הודעת עוגיות', 'Cookie notice')}>
           <p>
-            אתר זה משתמש בעוגיות (Cookies) ובזיכרון מקומי כדי להבטיח את חווית המשתמש הטובה ביותר, ניתוח תנועה ושמירת הגדרות.
+            {t('אתר זה משתמש בעוגיות (Cookies) ובזיכרון מקומי כדי להבטיח את חווית המשתמש הטובה ביותר, ניתוח תנועה ושמירת הגדרות.', 'This site uses cookies and local storage for the best experience, traffic analysis and saving your settings.')}
           </p>
           <button type="button" onClick={acceptCookies} className="consent-ok">
-            אני מאשר/ת
+            {t('אני מאשר/ת', 'I agree')}
           </button>
         </div>
       )}
 
       {/* === כפתור ותפריט נגישות === */}
       {/* מתחת לחלונות (z-200) כדי שלא יכסה שדות בטפסים, ומעל לכותרת */}
-      <div className="consent-access" dir="rtl">
+      <div className="consent-access" dir={dir}>
         <button
           type="button"
           onClick={() => setShowAccessMenu(!showAccessMenu)}
           className="consent-fab"
-          title="תפריט נגישות"
-          aria-label="תפריט נגישות"
+          title={t('תפריט נגישות', 'Accessibility menu')}
+          aria-label={t('תפריט נגישות', 'Accessibility menu')}
           aria-expanded={showAccessMenu}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -56,7 +68,7 @@ export default function AccessibilityAndCookies() {
 
         {showAccessMenu && (
           <div className="consent-menu">
-            <h4>התאמות נגישות</h4>
+            <h4>{t('התאמות נגישות', 'Accessibility')}</h4>
             <button
               type="button"
               onClick={() => {
@@ -64,7 +76,7 @@ export default function AccessibilityAndCookies() {
                 document.documentElement.classList.toggle('invert', !highContrast);
               }}
             >
-              {highContrast ? 'ביטול ניגודיות' : 'ניגודיות גבוהה'}
+              {highContrast ? t('ביטול ניגודיות', 'Normal contrast') : t('ניגודיות גבוהה', 'High contrast')}
             </button>
             <button
               type="button"
@@ -73,9 +85,9 @@ export default function AccessibilityAndCookies() {
                 document.documentElement.style.fontSize = !largeText ? '18px' : '16px';
               }}
             >
-              {largeText ? 'טקסט רגיל' : 'הגדלת טקסט'}
+              {largeText ? t('טקסט רגיל', 'Normal text') : t('הגדלת טקסט', 'Larger text')}
             </button>
-            <a href="/accessibility">הצהרת נגישות</a>
+            <a href="/accessibility">{t('הצהרת נגישות', 'Accessibility statement')}</a>
           </div>
         )}
       </div>

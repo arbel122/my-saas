@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { israelNow } from '@/app/utils/schedule';
 import { getAuthHeader } from '@/app/utils/auth-client';
 import { getVisitSource } from '@/app/utils/source';
+import { useSiteT } from './SiteLangContext';
 
-type Service = { name: string; duration?: string; price?: string };
+// bookingName: השם המקורי של השירות, כשהאתר מוצג בשפה השנייה (אותו שולחים לשרת)
+type Service = { name: string; bookingName?: string; duration?: string; price?: string };
 
 type Props = {
   siteId: string;
@@ -45,6 +47,9 @@ export default function BookingModal({
   preview = false,
   onClose,
 }: Props) {
+  const t = useSiteT();
+  // הודעות השגיאה מהשרת בעברית: באתר באנגלית מציגים במקומן הודעה כללית באנגלית
+  const errText = (serverError: string | undefined, he: string, en: string) => t(serverError || he, en);
   const [service, setService] = useState(initialService);
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
@@ -88,13 +93,13 @@ export default function BookingModal({
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || 'שגיאה בטעינת השעות');
+        setError(errText(data.error, 'שגיאה בטעינת השעות', 'Could not load the available times.'));
         setSlots([]);
       } else {
         setSlots(data.slots);
       }
     } catch {
-      setError('שגיאה בטעינת השעות. בדקו את החיבור ונסו שוב.');
+      setError(t('שגיאה בטעינת השעות. בדקו את החיבור ונסו שוב.', 'Could not load the available times. Check your connection and try again.'));
       setSlots([]);
     } finally {
       setLoadingSlots(false);
@@ -104,7 +109,7 @@ export default function BookingModal({
   async function submit() {
     setError('');
     if (!service || !date || !time || !name.trim() || !phone.trim()) {
-      setError('אנא מלאו את כל השדות ובחרו שעה.');
+      setError(t('אנא מלאו את כל השדות ובחרו שעה.', 'Please fill in all the fields and choose a time.'));
       return;
     }
 
@@ -113,7 +118,7 @@ export default function BookingModal({
       const res = await fetch('/api/appointments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await getAuthHeader()) },
-        body: JSON.stringify({ siteId, service, date, time, customerName: name, customerPhone: phone, staffId, source: getVisitSource() }),
+        body: JSON.stringify({ siteId, service, date, time, customerName: name, customerPhone: phone, staffId, source: getVisitSource(), language: t.lang }),
       });
       const data = await res.json().catch(() => ({}));
 
@@ -122,14 +127,15 @@ export default function BookingModal({
         return;
       }
       if (!res.ok) {
-        setError(data.error || 'שגיאה בקביעת התור. נסו שוב.');
+        setError(res.status === 409 ? t(data.error || 'השעה נתפסה. בחרו שעה אחרת.', 'That time was just taken. Please choose another time.') : errText(data.error, 'שגיאה בקביעת התור. נסו שוב.', 'Could not book the appointment. Please try again.'));
         // השעה אולי נתפסה בינתיים: מרעננים את הרשימה
         if (res.status === 409) await loadSlots(service, date);
         return;
       }
-      setBooked({ token: data.token, service, date, time, name: name.trim(), phone: phone.trim(), staffName: data.staffName ?? null, emailConfirmation: data.emailConfirmation === true });
+      const shownService = services.find((s) => (s.bookingName ?? s.name) === service)?.name ?? service;
+      setBooked({ token: data.token, service: shownService, date, time, name: name.trim(), phone: phone.trim(), staffName: data.staffName ?? null, emailConfirmation: data.emailConfirmation === true });
     } catch {
-      setError('שגיאה בקביעת התור. בדקו את החיבור ונסו שוב.');
+      setError(t('שגיאה בקביעת התור. בדקו את החיבור ונסו שוב.', 'Could not book the appointment. Check your connection and try again.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -137,71 +143,74 @@ export default function BookingModal({
 
   const waNumber = whatsappNumber(contactPhone);
   const waText = booked
-    ? `שלום${businessName ? ` ${businessName}` : ''}, קבעתי תור באתר:\n${booked.service}\nבתאריך ${formatDate(booked.date)} בשעה ${booked.time}\nשם: ${booked.name}\nטלפון: ${booked.phone}`
+    ? t(
+        `שלום${businessName ? ` ${businessName}` : ''}, קבעתי תור באתר:\n${booked.service}\nבתאריך ${formatDate(booked.date)} בשעה ${booked.time}\nשם: ${booked.name}\nטלפון: ${booked.phone}`,
+        `Hello${businessName ? ` ${businessName}` : ''}, I booked an appointment on your website:\n${booked.service}\non ${formatDate(booked.date)} at ${booked.time}\nName: ${booked.name}\nPhone: ${booked.phone}`
+      )
     : '';
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-6" dir="rtl">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-6" dir={t.dir}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer" onClick={onClose}></div>
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[95vh] overflow-y-auto relative z-10 p-6 md:p-8">
-        <button onClick={onClose} aria-label="סגור" className="absolute top-4 left-4 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">×</button>
+        <button onClick={onClose} aria-label={t('סגור', 'Close')} className="absolute top-4 end-4 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">×</button>
 
         {loggedIn === false && !booked ? (
           <div className="py-10 text-center space-y-4 max-w-md mx-auto">
-            <h2 className="text-2xl font-black text-gray-900">כדי לקבוע תור צריך להתחבר</h2>
+            <h2 className="text-2xl font-black text-gray-900">{t('כדי לקבוע תור צריך להתחבר', 'Please sign in to book')}</h2>
             <p className="text-gray-600">
-              התחברו (או הירשמו בחינם), ואז כל התורים שלכם יישמרו ב&quot;התורים שלי&quot;, בכל מכשיר, עם אפשרות לבטל ולכתוב ביקורת.
+              {t('התחברו (או הירשמו בחינם), ואז כל התורים שלכם יישמרו ב"התורים שלי", בכל מכשיר, עם אפשרות לבטל ולכתוב ביקורת.', 'Sign in (or sign up for free), and all your appointments will be saved in "My appointments" on any device, where you can cancel and leave a review.')}
             </p>
             <Link href={loginHref} className="inline-block text-white font-bold px-8 py-3 rounded-xl hover:opacity-90" style={{ backgroundColor: themeColor }}>
-              התחברות / הרשמה
+              {t('התחברות / הרשמה', 'Sign in / Sign up')}
             </Link>
           </div>
         ) : booked ? (
           <div className="py-6 text-center space-y-5 max-w-lg mx-auto">
-            <h2 className="text-3xl font-black text-emerald-900">התור נשמר!</h2>
+            <h2 className="text-3xl font-black text-emerald-900">{t('התור נשמר!', 'You are booked!')}</h2>
             <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-emerald-900 font-bold">
-              {booked.service}{booked.staffName ? ` אצל ${booked.staffName}` : ''}<br />
-              {formatDate(booked.date)} בשעה {booked.time}
+              {booked.service}{booked.staffName ? t(` אצל ${booked.staffName}`, ` with ${booked.staffName}`) : ''}<br />
+              {formatDate(booked.date)} {t('בשעה', 'at')} {booked.time}
             </div>
 
             {/* תזכורות: מייל יום לפני, והוספה ליומן בטלפון להתראה שעה לפני */}
-            <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 space-y-3 text-right">
-              <p className="font-extrabold text-blue-950">כדי שלא תשכחו את התור</p>
+            <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 space-y-3 text-start">
+              <p className="font-extrabold text-blue-950">{t('כדי שלא תשכחו את התור', 'So you do not forget your appointment')}</p>
               {booked.emailConfirmation && (
                 <p className="text-sm text-blue-900">
-                  <strong>תזכורת במייל:</strong> אישור נשלח עכשיו למייל שלכם, ותזכורת תישלח בבוקר של יום לפני התור. לא מוצאים? בדקו בתיקיית הספאם.
+                  <strong>{t('תזכורת במייל:', 'E-mail reminder:')}</strong> {t('אישור נשלח עכשיו למייל שלכם, ותזכורת תישלח בבוקר של יום לפני התור. לא מוצאים? בדקו בתיקיית הספאם.', 'A confirmation was just sent to your e-mail, and a reminder will be sent on the morning of the day before. Cannot find it? Check your spam folder.')}
                 </p>
               )}
               <p className="text-sm text-blue-900">
-                <strong>הוספה ליומן:</strong> לחצו על אחד הכפתורים, והטלפון יזכיר לכם שעה לפני התור.
+                <strong>{t('הוספה ליומן:', 'Add to calendar:')}</strong> {t('לחצו על אחד הכפתורים, והטלפון יזכיר לכם שעה לפני התור.', 'Tap one of the buttons and your phone will remind you an hour before.')}
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 <a href={`/api/calendar/${booked.token}?type=google`} target="_blank" rel="noopener noreferrer" className="bg-white border-2 border-blue-200 hover:border-blue-400 text-gray-800 font-bold text-sm px-4 py-2.5 rounded-xl">
-                  הוספה ל-Google Calendar
+                  {t('הוספה ל-Google Calendar', 'Add to Google Calendar')}
                 </a>
                 <a href={`/api/calendar/${booked.token}`} className="bg-white border-2 border-blue-200 hover:border-blue-400 text-gray-800 font-bold text-sm px-4 py-2.5 rounded-xl">
-                  הוספה ליומן (אייפון / Outlook)
+                  {t('הוספה ליומן (אייפון / Outlook)', 'Add to calendar (iPhone / Outlook)')}
                 </a>
               </div>
             </div>
 
             {waNumber ? (
               <div className="bg-green-50 border-2 border-green-300 rounded-2xl p-5 space-y-3">
-                <p className="font-extrabold text-green-900 text-lg">שלב אחרון: שלחו הודעה לעסק</p>
-                <p className="text-sm text-green-800">כדי שהעסק יידע שהגעתם, לחצו על אחד הכפתורים ושלחו את ההודעה המוכנה.</p>
+                <p className="font-extrabold text-green-900 text-lg">{t('שלב אחרון: שלחו הודעה לעסק', 'Last step: message the business')}</p>
+                <p className="text-sm text-green-800">{t('כדי שהעסק יידע שהגעתם, לחצו על אחד הכפתורים ושלחו את ההודעה המוכנה.', 'So the business knows about your booking, tap one of the buttons and send the ready-made message.')}</p>
                 <a
                   href={`https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block bg-[#15803d] hover:bg-[#166534] text-white font-extrabold text-lg py-4 rounded-xl shadow-lg transition-all"
                 >
-                  שלח הודעה בוואטסאפ
+                  {t('שלח הודעה בוואטסאפ', 'Send on WhatsApp')}
                 </a>
                 <a
                   href={`sms:+${waNumber}?&body=${encodeURIComponent(waText)}`}
                   className="block bg-white hover:bg-gray-50 text-gray-800 border-2 border-gray-300 font-bold py-3 rounded-xl transition-all"
                 >
-                  או שלח SMS
+                  {t('או שלח SMS', 'Or send an SMS')}
                 </a>
               </div>
             ) : preview ? (
@@ -209,47 +218,51 @@ export default function BookingModal({
                 לא הגדרתם מספר טלפון לעסק, ולכן הלקוחות לא יראו כאן שלב של שליחת הודעה. הגדירו אותו בתחתית העורך, בשדה &quot;הגדרת וואטסאפ לעסק&quot;.
               </p>
             ) : (
-              <p className="text-sm text-gray-600">העסק יראה את התור שלכם ביומן שלו.</p>
+              <p className="text-sm text-gray-600">{t('העסק יראה את התור שלכם ביומן שלו.', 'The business will see your appointment in its calendar.')}</p>
             )}
             {preview && (
               <p className="text-xs text-gray-500">זה תור אמיתי לבדיקה: הוא נשמר ויופיע ביומן בדשבורד. אפשר לבטל אותו ב&quot;התורים שלי&quot;.</p>
             )}
 
-            <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm text-gray-600 space-y-2 text-right">
-              <p className="font-bold text-gray-800">צריכים לבטל? ורוצים לכתוב ביקורת אחרי התור?</p>
-              <p>התור נשמר בחשבון שלכם. תמצאו אותו ב<strong>&quot;התורים שלי&quot;</strong> בראש האתר ובעמוד <Link href="/my-appointments" className="text-blue-600 underline">התורים שלי</Link>, מכל מכשיר שתתחברו ממנו: ביטול עד שהתור מתחיל, וביקורת אחרי שהוא התקיים.</p>
+            <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm text-gray-600 space-y-2 text-start">
+              <p className="font-bold text-gray-800">{t('צריכים לבטל? ורוצים לכתוב ביקורת אחרי התור?', 'Need to cancel? Want to leave a review afterwards?')}</p>
+              {t.lang === 'en' ? (
+                <p>Your appointment is saved in your account. You will find it under <strong>&quot;My appointments&quot;</strong> at the top of this site, from any device you sign in on: cancel until it starts, and review it after it took place.</p>
+              ) : (
+                <p>התור נשמר בחשבון שלכם. תמצאו אותו ב<strong>&quot;התורים שלי&quot;</strong> בראש האתר ובעמוד <Link href="/my-appointments" className="text-blue-600 underline">התורים שלי</Link>, מכל מכשיר שתתחברו ממנו: ביטול עד שהתור מתחיל, וביקורת אחרי שהוא התקיים.</p>
+              )}
             </div>
             <div>
-              <button onClick={onClose} className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-6 py-2.5 rounded-full text-sm transition-colors">סגור</button>
+              <button onClick={onClose} className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-6 py-2.5 rounded-full text-sm transition-colors">{t('סגור', 'Close')}</button>
             </div>
           </div>
         ) : (
           <>
             <div className="text-center pt-4 pb-6 border-b border-gray-100">
-              <h2 className="text-3xl font-bold text-gray-800">{title || 'קביעת תור אונליין'}</h2>
+              <h2 className="text-3xl font-bold text-gray-800">{title || t('קביעת תור אונליין', 'Book an appointment')}</h2>
               {text && <p className="text-gray-500 mt-2">{text}</p>}
             </div>
 
             <div className="grid md:grid-cols-2 gap-6 pt-6">
               <div className="space-y-5">
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">שירות</label>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">{t('שירות', 'Service')}</label>
                   <select
                     className="w-full p-4 rounded-xl border-2 bg-gray-50"
                     value={service}
                     onChange={(e) => { setService(e.target.value); setStaffId('any'); loadSlots(e.target.value, date, 'any'); }}
                   >
-                    <option value="" disabled>בחרו שירות...</option>
+                    <option value="" disabled>{t('בחרו שירות...', 'Choose a service...')}</option>
                     {services.map((s, i) => (
-                      <option key={i} value={s.name}>{s.name} ({s.duration || '60 דקות'})</option>
+                      <option key={i} value={s.bookingName ?? s.name}>{s.name} ({s.duration || t('60 דקות', '60 minutes')})</option>
                     ))}
                   </select>
                 </div>
                 {service && serviceStaff.length > 0 && (
                   <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-2">אצל מי?</label>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">{t('אצל מי?', 'With whom?')}</label>
                     <div className="flex flex-wrap gap-2">
-                      {[{ id: 'any', name: 'ללא העדפה' }, ...serviceStaff].map((m) => (
+                      {[{ id: 'any', name: t('ללא העדפה', 'No preference') }, ...serviceStaff].map((m) => (
                         <button
                           key={m.id}
                           type="button"
@@ -264,7 +277,7 @@ export default function BookingModal({
                   </div>
                 )}
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">תאריך</label>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">{t('תאריך', 'Date')}</label>
                   <input
                     type="date"
                     min={today}
@@ -274,13 +287,13 @@ export default function BookingModal({
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">שעה פנויה</label>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">{t('שעה פנויה', 'Available time')}</label>
                   {!service || !date ? (
-                    <p className="text-sm text-gray-400">בחרו שירות ותאריך כדי לראות שעות פנויות.</p>
+                    <p className="text-sm text-gray-400">{t('בחרו שירות ותאריך כדי לראות שעות פנויות.', 'Choose a service and a date to see available times.')}</p>
                   ) : loadingSlots ? (
-                    <p className="text-sm text-gray-400">טוען שעות פנויות...</p>
+                    <p className="text-sm text-gray-400">{t('טוען שעות פנויות...', 'Loading available times...')}</p>
                   ) : slots && slots.length === 0 ? (
-                    <p className="text-sm font-bold text-orange-600 bg-orange-50 rounded-xl p-3">אין שעות פנויות בתאריך הזה. נסו תאריך אחר.</p>
+                    <p className="text-sm font-bold text-orange-600 bg-orange-50 rounded-xl p-3">{t('אין שעות פנויות בתאריך הזה. נסו תאריך אחר.', 'No available times on this date. Please try another date.')}</p>
                   ) : (
                     <div className="grid grid-cols-4 gap-2">
                       {(slots ?? []).map((s) => (
@@ -300,8 +313,8 @@ export default function BookingModal({
               </div>
 
               <div className="space-y-4 bg-gray-50/70 rounded-2xl p-5">
-                <input type="text" placeholder="שם מלא" value={name} onChange={(e) => setName(e.target.value)} className="w-full p-4 rounded-xl border bg-white" />
-                <input type="tel" placeholder="מספר נייד" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full p-4 rounded-xl border bg-white text-right" dir="rtl" />
+                <input type="text" placeholder={t('שם מלא', 'Full name')} value={name} onChange={(e) => setName(e.target.value)} className="w-full p-4 rounded-xl border bg-white" />
+                <input type="tel" placeholder={t('מספר נייד', 'Mobile number')} value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full p-4 rounded-xl border bg-white text-start" dir={t.dir} />
                 {error && <p className="text-sm font-bold text-red-600 bg-red-50 rounded-xl p-3">{error}</p>}
                 <button
                   disabled={isSubmitting}
@@ -309,10 +322,14 @@ export default function BookingModal({
                   className="w-full py-4 rounded-xl font-bold text-white disabled:opacity-60"
                   style={{ backgroundColor: themeColor }}
                 >
-                  {isSubmitting ? 'שומר תור...' : 'שריין לי את התור'}
+                  {isSubmitting ? t('שומר תור...', 'Booking...') : t('שריין לי את התור', 'Book my appointment')}
                 </button>
                 <p className="text-xs text-gray-500 leading-relaxed text-center">
-                  בלחיצה על הכפתור שמך ומספר הטלפון שלך יועברו לעסק לצורך מתן השירות. פרטים ב<Link href="/privacy" target="_blank" className="underline">מדיניות הפרטיות</Link> וב<Link href="/terms" target="_blank" className="underline">תקנון</Link>.
+                  {t.lang === 'en' ? (
+                    <>By tapping the button, your name and phone number are passed to the business to provide the service. Details in the <Link href="/privacy" target="_blank" className="underline">privacy policy</Link> and the <Link href="/terms" target="_blank" className="underline">terms</Link>.</>
+                  ) : (
+                    <>בלחיצה על הכפתור שמך ומספר הטלפון שלך יועברו לעסק לצורך מתן השירות. פרטים ב<Link href="/privacy" target="_blank" className="underline">מדיניות הפרטיות</Link> וב<Link href="/terms" target="_blank" className="underline">תקנון</Link>.</>
+                  )}
                 </p>
               </div>
             </div>

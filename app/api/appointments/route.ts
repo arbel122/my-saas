@@ -34,7 +34,9 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json().catch(() => null);
-    const { siteId, service, date, time, customerName, customerPhone, staffId, source } = body ?? {};
+    const { siteId, service, date, time, customerName, customerPhone, staffId, source, language } = body ?? {};
+    // השפה שבה הלקוח ראה את האתר (כפתור עברית/English). לפיה יישלחו אליו המיילים.
+    const lang = language === 'en' || language === 'he' ? language : null;
 
     if (typeof siteId !== 'string' || !UUID_RE.test(siteId)) {
       return NextResponse.json({ error: 'אתר לא תקין' }, { status: 400 });
@@ -161,6 +163,8 @@ export async function POST(req: Request) {
     // מקור ההגעה לסטטיסטיקות. אם העמודה עוד לא קיימת (SQL לא הורץ), מתעלמים בשקט.
     const cleanSrc = cleanSource(source);
     if (cleanSrc) await supabase.from('appointments').update({ source: cleanSrc }).eq('id', data.id);
+    // השפה של הלקוח. אם עמודת language עוד לא נוספה למסד, מתעלמים בשקט.
+    if (lang) await supabase.from('appointments').update({ language: lang }).eq('id', data.id);
 
     // המיילים נשלחים אחרי התשובה, כדי שהלקוח לא יחכה להם
     after(() =>
@@ -174,6 +178,7 @@ export async function POST(req: Request) {
         staffId: chosen?.id,
         date: base.date,
         token: data.token,
+        lang,
       })
     );
 

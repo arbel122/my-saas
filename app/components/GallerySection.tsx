@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useSiteT } from './SiteLangContext';
 
 export const MAX_GALLERY_IMAGES = 24;
 
@@ -20,18 +21,22 @@ type Props = {
 export default function GallerySection({ images, headingClass, cardClass, buttonClass, themeColor, editable = false, onChange, onUpload }: Props) {
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const t = useSiteT();
+  const ltr = t.lang === 'en';
 
   useEffect(() => {
     if (open === null) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(null);
-      // בעברית "הבאה" נמצאת משמאל
-      if (e.key === 'ArrowLeft') setOpen((i) => (i === null ? i : (i + 1) % images.length));
-      if (e.key === 'ArrowRight') setOpen((i) => (i === null ? i : (i - 1 + images.length) % images.length));
+      // בעברית "הבאה" נמצאת משמאל, ובאנגלית מימין
+      const next = ltr ? 'ArrowRight' : 'ArrowLeft';
+      const prev = ltr ? 'ArrowLeft' : 'ArrowRight';
+      if (e.key === next) setOpen((i) => (i === null ? i : (i + 1) % images.length));
+      if (e.key === prev) setOpen((i) => (i === null ? i : (i - 1 + images.length) % images.length));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, images.length]);
+  }, [open, images.length, ltr]);
 
   if (!editable && images.length === 0) return null;
 
@@ -61,7 +66,7 @@ export default function GallerySection({ images, headingClass, cardClass, button
     <section className="py-16 md:py-24 px-4 bg-white" aria-labelledby="gallery-title">
       <div className="max-w-6xl mx-auto">
         <div className="flex items-end justify-between gap-4 mb-8">
-          <h2 id="gallery-title" className={`${headingClass} text-4xl md:text-5xl text-gray-900 !m-0`}>גלריה</h2>
+          <h2 id="gallery-title" className={`${headingClass} text-4xl md:text-5xl text-gray-900 !m-0`}>{t('גלריה', 'Gallery')}</h2>
           {editable && (
             <label className={`inline-flex items-center px-5 py-2.5 font-bold text-sm text-white cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 ${buttonClass} ${busy ? 'opacity-60' : ''}`} style={{ backgroundColor: themeColor }}>
               {busy ? 'מעלה...' : 'הוספת תמונות'}
@@ -78,7 +83,7 @@ export default function GallerySection({ images, headingClass, cardClass, button
           <ul className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4 list-none p-0 m-0">
             {images.map((src, i) => (
               <li key={`${src}-${i}`} className="relative">
-                <button type="button" onClick={() => setOpen(i)} className={`block w-full overflow-hidden bg-gray-100 ${cardClass}`} aria-label={`הגדלת תמונה ${i + 1}`}>
+                <button type="button" onClick={() => setOpen(i)} className={`block w-full overflow-hidden bg-gray-100 ${cardClass}`} aria-label={t(`הגדלת תמונה ${i + 1}`, `Enlarge image ${i + 1}`)}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={src} alt="" loading="lazy" className="w-full aspect-square object-cover" />
                 </button>
@@ -96,15 +101,15 @@ export default function GallerySection({ images, headingClass, cardClass, button
       </div>
 
       {open !== null && images[open] && (
-        <div className="fixed inset-0 z-[300] bg-black/90 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="תמונה מהגלריה" onClick={() => setOpen(null)}>
+        <div className="fixed inset-0 z-[300] bg-black/90 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={t('תמונה מהגלריה', 'Gallery image')} onClick={() => setOpen(null)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={images[open]} alt="" className="max-w-full max-h-[85vh] object-contain rounded-lg" onClick={(e) => e.stopPropagation()} />
-          <button type="button" onClick={() => setOpen(null)} aria-label="סגירה" className="absolute top-4 left-4 bg-white/90 text-gray-900 w-11 h-11 rounded-full text-2xl leading-none">×</button>
+          <button type="button" onClick={() => setOpen(null)} aria-label={t('סגירה', 'Close')} className="absolute top-4 end-4 bg-white/90 text-gray-900 w-11 h-11 rounded-full text-2xl leading-none">×</button>
           {images.length > 1 && (
             <div className="absolute bottom-6 inset-x-0 flex justify-center gap-3" onClick={(e) => e.stopPropagation()}>
-              <button type="button" onClick={() => setOpen((open - 1 + images.length) % images.length)} className="bg-white/90 text-gray-900 font-bold px-5 py-2.5 rounded-full">הקודמת</button>
+              <button type="button" onClick={() => setOpen((open - 1 + images.length) % images.length)} className="bg-white/90 text-gray-900 font-bold px-5 py-2.5 rounded-full">{t('הקודמת', 'Previous')}</button>
               <span className="text-white/80 self-center text-sm" dir="ltr">{open + 1} / {images.length}</span>
-              <button type="button" onClick={() => setOpen((open + 1) % images.length)} className="bg-white/90 text-gray-900 font-bold px-5 py-2.5 rounded-full">הבאה</button>
+              <button type="button" onClick={() => setOpen((open + 1) % images.length)} className="bg-white/90 text-gray-900 font-bold px-5 py-2.5 rounded-full">{t('הבאה', 'Next')}</button>
             </div>
           )}
         </div>

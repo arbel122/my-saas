@@ -124,7 +124,11 @@ export function dayOfWeek(date: string): number {
 }
 
 // "ימים א'-ה': 09:00 - 19:00". ימים עם שעות שונות מופיעים בנפרד: "ימים א'-ה': 09:00 - 19:00, ימים ו': 09:00 - 13:00"
-export function formatSchedule(schedule: Schedule): string {
+// באנגלית: "Sun-Thu: 09:00 - 19:00, Fri: 09:00 - 13:00"
+const DAY_NAMES_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export function formatSchedule(schedule: Schedule, lang: 'he' | 'en' = 'he'): string {
+  const names = lang === 'en' ? DAY_NAMES_EN : DAY_NAMES;
   const groups = new Map<string, number[]>();
   for (const d of schedule.days) {
     const h = hoursForDay(schedule, d) as DayHours;
@@ -137,14 +141,14 @@ export function formatSchedule(schedule: Schedule): string {
     while (i < days.length) {
       let j = i;
       while (j + 1 < days.length && days[j + 1] === days[j] + 1) j++;
-      runs.push(j - i >= 2 ? `${DAY_NAMES[days[i]]}-${DAY_NAMES[days[j]]}` : days.slice(i, j + 1).map((d) => DAY_NAMES[d]).join(', '));
+      runs.push(j - i >= 2 ? `${names[days[i]]}-${names[days[j]]}` : days.slice(i, j + 1).map((d) => names[d]).join(', '));
       i = j + 1;
     }
     return runs.join(', ');
   };
   // הקבוצה הגדולה ראשונה
   const ordered = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[1][0] - b[1][0]);
-  return ordered.map(([hours, days]) => `ימים ${describe(days)}: ${hours}`).join(', ');
+  return ordered.map(([hours, days]) => (lang === 'en' ? `${describe(days)}: ${hours}` : `ימים ${describe(days)}: ${hours}`)).join(lang === 'en' ? '; ' : ', ');
 }
 
 // התאריך והשעה עכשיו בישראל, בלי תלות באזור הזמן של השרת.

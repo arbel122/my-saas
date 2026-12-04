@@ -1,5 +1,6 @@
 import { NextResponse, after } from 'next/server';
 import { mailEnabled, sendBookingEmails } from '@/app/utils/booking-mail';
+import { apptLangOf } from '@/app/utils/site-lang';
 import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { getUserFromRequest } from '@/app/utils/auth';
 import { hasStarted } from '@/app/utils/schedule';
@@ -16,7 +17,7 @@ export async function DELETE(req: Request) {
   }
 
   const supabase = getSupabaseAdmin();
-  const { data: appt } = await supabase.from('appointments').select('id, site_id, starts_at, date, customer_name, customer_phone, customer_user_id, staff_id').eq('id', id).maybeSingle();
+  const { data: appt } = await supabase.from('appointments').select('*').eq('id', id).maybeSingle();
   if (!appt) return NextResponse.json({ error: 'התור לא נמצא' }, { status: 404 });
 
   // רק בעל האתר רשאי לבטל תור שלו
@@ -43,6 +44,7 @@ export async function DELETE(req: Request) {
       customerUserId: appt.customer_user_id,
       staffId: appt.staff_id,
       date: appt.date,
+      lang: apptLangOf(appt),
     })
   );
   return NextResponse.json({ ok: true, customerEmailed: mailEnabled() && !!appt.customer_user_id });

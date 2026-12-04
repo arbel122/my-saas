@@ -15,6 +15,8 @@ import ScheduleEditor from '@/app/components/ScheduleEditor';
 import CatalogEditor from '@/app/components/CatalogEditor';
 import ServiceWizard, { type NewService } from '@/app/components/ServiceWizard';
 import BookingModal from '@/app/components/BookingModal';
+import { SiteLangContext } from '@/app/components/SiteLangContext';
+import { siteLangOf, siteTextsOf, translationOf, withTexts, type SiteTexts } from '@/app/utils/site-lang';
 import ServicePricesStep, { type PriceRow } from '@/app/components/ServicePricesStep';
 import { DEFAULT_SCHEDULE, formatSchedule, getClosures, getOverrides, getSchedule, toMinutes, type Schedule } from '@/app/utils/schedule';
 
@@ -29,7 +31,9 @@ export default function CreatePage() {
     // 'yes' / 'no' / '' (עוד לא נענה). חובה לענות על שתי השאלות לפני יצירת האתר.
     needsBooking: '',
     sellsProducts: '',
-    productCategories: ''
+    productCategories: '',
+    // שפת האתר ללקוחות: he / en
+    language: 'he'
   });
 
   const [hours, setHours] = useState<Schedule>(DEFAULT_SCHEDULE);
@@ -208,7 +212,7 @@ export default function CreatePage() {
       const res = await fetch('/api/generate-site', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await getAuthHeader()) },
-        body: JSON.stringify({ businessDescription: combinedDescription, services: ownerServices })
+        body: JSON.stringify({ businessDescription: combinedDescription, services: ownerServices, language: formData.language })
       });
 
       const data = await res.json();
@@ -223,6 +227,7 @@ export default function CreatePage() {
         location: data.site.location || formData.location,
         industry: formData.industry,
         businessType: formData.businessType,
+        language: formData.language === 'en' ? 'en' : 'he',
         workingHours: formatSchedule(hours),
         schedule: hours,
         closures: [],
@@ -231,7 +236,9 @@ export default function CreatePage() {
         showProducts: sellsProducts,
         catalog: productCategories,
         services: (data.site.services && data.site.services.length > 0) ? data.site.services : [
-          { name: 'שירות ראשון', description: 'תיאור השירות שלך', price: '100 ₪', duration: '60 דקות' }
+          formData.language === 'en'
+            ? { name: 'First service', description: 'Describe your service', price: '100 ₪', duration: '60 minutes' }
+            : { name: 'שירות ראשון', description: 'תיאור השירות שלך', price: '100 ₪', duration: '60 דקות' }
         ],
         stories: [],
         // העיצוב שה-AI בחר לעסק הזה (אפשר לשנות בכפתור "עיצוב")
@@ -246,7 +253,21 @@ export default function CreatePage() {
         saleBannerText: 'מבצע השקה מיוחד!',
         saleConfig: null,
         contactPhone: ''
-      };
+      } as Record<string, any>;
+
+      // "עברית + English": האתר נכתב בעברית, וה-AI מוסיף תרגום לאנגלית לכפתור החלפת השפה.
+      // אם התרגום נכשל, האתר נשאר בעברית ואפשר להוסיף את הכפתור אחר כך בהגדרות.
+      if (formData.language === 'both') {
+        try {
+          const tr = await fetch('/api/generate-site', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...(await getAuthHeader()) },
+            body: JSON.stringify({ action: 'translate_site', to: 'en', texts: siteTextsOf(newSiteData) }),
+          });
+          const trData = await tr.json().catch(() => ({}));
+          if (tr.ok && trData.texts) newSiteData.translation = { lang: 'en', texts: trData.texts };
+        } catch {}
+      }
 
       setSiteData(newSiteData);
       setIsEditing(true);
@@ -265,6 +286,78 @@ export default function CreatePage() {
     const newData = { ...siteData, [field]: value };
     setSiteData(newData);
     localStorage.setItem('generatedSite', JSON.stringify(newData));
+  };
+
+  // שפות האתר. ה-AI מתרגם את הטקסטים, ובעל העסק רואה את התוצאה ושומר.
+  //   שפה ראשית: באיזו שפה האתר נפתח (ובאיזו שפה כותבים בעורך).
+  //   כפתור עברית/English: תרגום נוסף שנשמר באתר, והגולשים מחליפים ביניהם בכפתור.
+  const [isTranslating, setIsTranslating] = useState(false);
+  const otherLang = siteLangOf(siteData) === 'en' ? 'he' : 'en';
+  const hasLangSwitch = Boolean(translationOf(siteData));
+
+  const requestTranslation = async (to: 'he' | 'en'): Promise<SiteTexts> => {
+    const res = await fetch('/api/generate-site', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(await getAuthHeader()) },
+      body: JSON.stringify({ action: 'translate_site', to, texts: siteTextsOf(siteData) }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.texts) throw new Error(data.error || 'התרגום נכשל. נסו שוב.');
+    return data.texts as SiteTexts;
+  };
+
+  const runTranslation = async (work: () => Promise<void>) => {
+    setShowSettings(false);
+    setIsTranslating(true);
+    try {
+      await work();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'התרגום נכשל. נסו שוב.');
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
+  // החלפת השפה הראשית. אם כבר יש תרגום לשפה השנייה, פשוט מחליפים ביניהם (בלי AI).
+  const switchLanguage = () => {
+    const to = otherLang;
+    const existing = translationOf(siteData);
+    const question = to === 'en'
+      ? 'להפוך את האנגלית לשפה הראשית של האתר?\nהאתר ייפתח באנגלית, והכפתורים, חלון קביעת התור והמיילים ללקוחות יהיו באנגלית. אחרי זה בדקו את הטקסטים ושמרו.'
+      : 'להפוך את העברית לשפה הראשית של האתר?\nהאתר ייפתח בעברית. אחרי זה בדקו את הטקסטים ושמרו.';
+    if (!confirm(question)) return;
+    runTranslation(async () => {
+      const current = siteTextsOf(siteData);
+      const texts = existing ? existing.texts : await requestTranslation(to);
+      updateFields({
+        ...withTexts(siteData, texts),
+        language: to,
+        ...(existing ? { translation: { lang: siteLangOf(siteData), texts: current } } : {}),
+      });
+      alert('השפה הראשית הוחלפה. עברו על הטקסטים, ולחצו על "שמור" כדי שהשינוי יעלה לאתר.');
+    });
+  };
+
+  // הוספה או עדכון של כפתור עברית/English לגולשים
+  const addLangSwitch = () => {
+    const update = hasLangSwitch;
+    const question = update
+      ? 'לעדכן את התרגום?\nה-AI יתרגם מחדש את כל הטקסטים של האתר, כולל מה ששיניתם מאז התרגום הקודם.'
+      : `להוסיף לאתר כפתור ${otherLang === 'en' ? 'English' : 'עברית'}?\nה-AI יתרגם את כל הטקסטים של האתר (כותרות, אודות, שירותים ומוצרים), והגולשים יוכלו לעבור בין עברית לאנגלית בכפתור בראש האתר. אחרי זה לחצו על "שמור".`;
+    if (!confirm(question)) return;
+    runTranslation(async () => {
+      const texts = await requestTranslation(otherLang);
+      updateFields({ translation: { lang: otherLang, texts } });
+      alert(update
+        ? 'התרגום עודכן. לחצו על "שמור" כדי שהשינוי יעלה לאתר.'
+        : 'נוסף כפתור עברית/English לאתר. לחצו על "שמור" כדי שהשינוי יעלה לאתר.');
+    });
+  };
+
+  const removeLangSwitch = () => {
+    if (!confirm('להוריד את כפתור עברית/English מהאתר?\nהאתר יוצג רק בשפה הראשית. אפשר להוסיף אותו שוב בכל זמן.')) return;
+    setShowSettings(false);
+    updateFields({ translation: null });
   };
 
   const updateFields = (fields: Record<string, any>) => {
@@ -706,7 +799,13 @@ export default function CreatePage() {
           </div>
         )}
 
+        {isTranslating && (
+          <div className="fixed inset-0 z-[600] bg-black/50 flex items-center justify-center p-4" dir="rtl" role="status">
+            <div className="bg-white rounded-2xl px-8 py-6 font-bold text-gray-800 shadow-2xl">מתרגם את האתר... זה לוקח כמה שניות</div>
+          </div>
+        )}
         {isBookingModalOpen && siteData.id && (
+          <SiteLangContext.Provider value={siteLangOf(siteData)}>
           <BookingModal
             preview
             siteId={siteData.id}
@@ -719,6 +818,7 @@ export default function CreatePage() {
             initialService={selectedService}
             onClose={() => setIsBookingModalOpen(false)}
           />
+          </SiteLangContext.Provider>
         )}
         {isBookingModalOpen && !siteData.id && (
           <div className="fixed inset-0 z-[500] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
@@ -768,6 +868,17 @@ export default function CreatePage() {
                 {siteData.bookingEnabled !== false && (
                   <button className="px-5 py-4 text-right hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors" onClick={() => { updateField('emailNotifications', siteData.emailNotifications === false); setShowSettings(false); }}>
                     <span>{siteData.emailNotifications === false ? 'הפעל מייל על תור חדש' : 'כבה מייל על תור חדש'}</span>
+                  </button>
+                )}
+                <button disabled={isTranslating} className="px-5 py-4 text-right hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors disabled:opacity-50" onClick={switchLanguage}>
+                  <span>{siteLangOf(siteData) === 'en' ? 'שפה ראשית: English (החלף לעברית)' : 'שפה ראשית: עברית (החלף לאנגלית)'}</span>
+                </button>
+                <button disabled={isTranslating} className="px-5 py-4 text-right hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors disabled:opacity-50" onClick={addLangSwitch}>
+                  <span>{hasLangSwitch ? 'כפתור עברית/English: פעיל (עדכן תרגום)' : 'הוסף לאתר כפתור עברית/English'}</span>
+                </button>
+                {hasLangSwitch && (
+                  <button className="px-5 py-4 text-right hover:bg-red-50 border-b border-gray-50 text-red-600 font-bold flex justify-between items-center transition-colors" onClick={removeLangSwitch}>
+                    <span>הסר את כפתור עברית/English</span>
                   </button>
                 )}
                 <button className="px-5 py-4 text-right hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors" onClick={() => { updateField('showServices', siteData.showServices === false); setShowSettings(false); }}>
@@ -1260,6 +1371,21 @@ export default function CreatePage() {
               <option value="physical">מקום פיזי (הלקוחות מגיעים אליי)</option>
               <option value="home">עד בית הלקוח / אונליין</option>
             </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">באיזו שפה האתר ללקוחות?</label>
+            <select
+              name="language"
+              value={formData.language}
+              onChange={handleChange}
+              className="w-full p-4 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 outline-none focus:border-blue-500 focus:bg-white transition-all font-medium text-sm"
+            >
+              <option value="he">עברית</option>
+              <option value="en">English (אנגלית)</option>
+              <option value="both">עברית + English (הגולשים בוחרים בכפתור)</option>
+            </select>
+            <p className="text-xs text-gray-500 mt-1.5">אפשר לענות על השאלות בעברית גם אם בחרתם אנגלית. אפשר להחליף שפה גם אחר כך, בהגדרות האתר.</p>
           </div>
 
           <div>

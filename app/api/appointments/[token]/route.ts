@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from '@/app/utils/supabase-admin';
 import { UUID_RE } from '@/app/utils/auth';
 import { getClientIp, isRateLimited } from '@/app/utils/rate-limit';
 import { hasStarted } from '@/app/utils/schedule';
+import { apptLangOf, siteLangOf } from '@/app/utils/site-lang';
 import { denyIfNotOwner } from '@/app/utils/appointment-access';
 
 type Ctx = { params: Promise<{ token: string }> };
@@ -11,7 +12,8 @@ type Ctx = { params: Promise<{ token: string }> };
 async function findByToken(token: string) {
   const { data } = await getSupabaseAdmin()
     .from('appointments')
-    .select('id, site_id, customer_name, customer_phone, customer_user_id, date, starts_at, staff_id')
+    // * ולא רשימת עמודות: כך זה עובד גם לפני שנוספה עמודת language
+    .select('*')
     .eq('token', token)
     .maybeSingle();
   return data;
@@ -43,7 +45,9 @@ export async function GET(req: Request, { params }: Ctx) {
   return NextResponse.json({
     customerName: appointment.customer_name,
     date: appointment.date,
-    siteName: site?.name ?? null,
+    siteName: site?.content?.businessName || site?.name || null,
+    // השפה שבה הלקוח קבע את התור (או השפה של אתר העסק), כדי שעמוד הביקורת יוצג באותה שפה
+    language: apptLangOf(appointment) ?? siteLangOf(site?.content),
     // קישור לביקורת בגוגל, אם בעל העסק הגדיר (נבדק ונשמר רק לכתובות גוגל)
     googleReviewUrl: typeof site?.content?.googleReviewUrl === 'string' ? site.content.googleReviewUrl : null,
     reviewed: !!review && review.length > 0,

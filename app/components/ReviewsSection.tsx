@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSiteT } from "./SiteLangContext";
 
 interface Review {
   id: string;
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export default function ReviewsSection({ siteId, headingClass = "", cardClass = "rounded-3xl", background, googleReviewUrl }: Props) {
+  const t = useSiteT();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -49,16 +51,16 @@ export default function ReviewsSection({ siteId, headingClass = "", cardClass = 
   ).toFixed(1);
 
   return (
-    <section className="py-14 md:py-20 bg-slate-50 border-t border-slate-100" dir="rtl" style={background ? { backgroundColor: background } : undefined}>
+    <section className="py-14 md:py-20 bg-slate-50 border-t border-slate-100" dir={t.dir} style={background ? { backgroundColor: background } : undefined}>
       <div className="max-w-5xl mx-auto px-6">
         <div className="text-center mb-12">
-          <h2 className={`${headingClass} text-4xl md:text-5xl text-slate-900 !mt-0 !mb-2`}>מה הלקוחות שלנו אומרים</h2>
+          <h2 className={`${headingClass} text-4xl md:text-5xl text-slate-900 !mt-0 !mb-2`}>{t("מה הלקוחות שלנו אומרים", "What our customers say")}</h2>
           <div className="flex items-center justify-center gap-2">
             <span className="text-2xl font-bold text-slate-800">{averageRating}</span>
-            <div className="flex text-amber-400 text-xl" aria-label={`דירוג ממוצע ${averageRating} מתוך 5`}>
+            <div className="flex text-amber-400 text-xl" aria-label={t(`דירוג ממוצע ${averageRating} מתוך 5`, `Average rating ${averageRating} out of 5`)}>
               {"★".repeat(Math.round(Number(averageRating)))}
             </div>
-            <span className="text-sm text-slate-500">({reviews.length} ביקורות)</span>
+            <span className="text-sm text-slate-500">({reviews.length} {t("ביקורות", "reviews")})</span>
           </div>
         </div>
 
@@ -73,10 +75,10 @@ export default function ReviewsSection({ siteId, headingClass = "", cardClass = 
                   <div>
                     <h4 className="font-bold text-slate-900">{review.name}</h4>
                     <span className="inline-block bg-emerald-50 text-emerald-700 text-xs px-2.5 py-0.5 rounded-full font-semibold mt-1">
-                      ✓ לקוח שקבע תור
+                      ✓ {t("לקוח שקבע תור", "Verified customer")}
                     </span>
                   </div>
-                  <div className="flex text-amber-400 text-lg" aria-label={`${review.rating} כוכבים`}>
+                  <div className="flex text-amber-400 text-lg" aria-label={t(`${review.rating} כוכבים`, `${review.rating} stars`)}>
                     {"★".repeat(review.rating)}
                   </div>
                 </div>
@@ -94,7 +96,7 @@ export default function ReviewsSection({ siteId, headingClass = "", cardClass = 
         {googleReviewUrl && (
           <div className="text-center mt-10">
             <a href={googleReviewUrl} target="_blank" rel="noopener noreferrer" className="inline-block bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold px-6 py-3 rounded-full">
-              כתבו עלינו גם בגוגל
+              {t("כתבו עלינו גם בגוגל", "Review us on Google too")}
             </a>
           </div>
         )}

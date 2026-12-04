@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import ReviewsSection from './ReviewsSection';
 import BookingModal from './BookingModal';
@@ -13,6 +13,9 @@ import { accentOnDark, accessibleColor } from '../utils/color';
 import { SITE_BODY_FONT, aboutStyleOf, heroLayoutOf, sectionTint, servicesStyleOf, siteLook, siteModeOf } from '../utils/site-theme';
 import { getVisitSource, trackSiteEvent } from '../utils/source';
 import type { StaffCatalog } from '../utils/staff';
+import { SiteLangContext } from './SiteLangContext';
+import { apptTextIn, contentInLang, dirOf, siteLangsOf, tr, type SiteLang } from '../utils/site-lang';
+import { formatSchedule, getSchedule } from '../utils/schedule';
 
 type Props = {
   siteData: any;
@@ -32,13 +35,41 @@ const DEMO_REVIEWS = [
   { name: 'דנה כ.', rating: 5, comment: 'הכול היה מדויק ובזמן, בטוח אחזור.' },
   { name: 'יוסי א.', rating: 4, comment: 'מקצועי ואדיב, מאוד מרוצה מהתוצאה.' },
 ];
+const DEMO_REVIEWS_EN = [
+  { name: 'Michal L.', rating: 5, comment: 'Excellent service and a personal touch. Highly recommended!' },
+  { name: 'Dana K.', rating: 5, comment: 'Everything was precise and on time. I will definitely be back.' },
+  { name: 'Yossi A.', rating: 4, comment: 'Professional and kind, very happy with the result.' },
+];
 
 // התצוגה של אתר עסק, משותפת לאתר האמיתי (/site/[id]) ולאתרי הדוגמה (/demo/[slug]).
-export default function SiteView({ siteData, siteId, isPreview = false, demo = false, openMyAppointments = false, staffCatalogs = [] }: Props) {
+// הבחירה של הגולש בכפתור עברית/English נזכרת בדפדפן
+const LANG_KEY = 'opnyx-site-lang';
+
+export default function SiteView({ siteData: rawSiteData, siteId, isPreview = false, demo = false, openMyAppointments = false, staffCatalogs = [] }: Props) {
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [selectedService, setSelectedService] = useState('');
   const [isMyAppointmentsOpen, setIsMyAppointmentsOpen] = useState(openMyAppointments);
   const [showDemoNotice, setShowDemoNotice] = useState(false);
+
+  // שפת התצוגה: הראשית, או השנייה אם לאתר יש כפתור עברית/English והגולש בחר בה
+  const langs = siteLangsOf(rawSiteData);
+  const [chosenLang, setChosenLang] = useState<SiteLang | null>(null);
+  const lang: SiteLang = chosenLang && langs.includes(chosenLang) ? chosenLang : langs[0];
+  const siteData = useMemo(() => contentInLang(rawSiteData, lang), [rawSiteData, lang]);
+  const hasLangSwitch = langs.length > 1;
+  // בכניסה: השפה הראשית, אלא אם הגולש כבר בחר בעבר שפה אחרת בכפתור
+  useEffect(() => {
+    if (!hasLangSwitch) return;
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(LANG_KEY); } catch {}
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- נקרא פעם אחת מהדפדפן, אחרי הטעינה
+    if (saved === 'he' || saved === 'en') setChosenLang(saved);
+  }, [hasLangSwitch]);
+  const switchLang = () => {
+    const next: SiteLang = lang === 'he' ? 'en' : 'he';
+    setChosenLang(next);
+    try { localStorage.setItem(LANG_KEY, next); } catch {}
+  };
 
   const bookingEnabled = siteData.bookingEnabled !== false;
   const theme = accessibleColor(siteData.themeColor);
@@ -54,11 +85,28 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
   const waLink = !demo && waDigits ? `https://wa.me/${waDigits.startsWith('0') ? `972${waDigits.slice(1)}` : waDigits}` : '';
   const isPhysical = siteData.businessType === 'physical';
   const centered = look.heroAlign === 'center';
+  const t = (he: string, en: string) => tr(lang, he, en);
+  const dir = dirOf(lang);
+  // יישור הטקסט בצד שבו מתחילים לקרוא
+  const startAlign = lang === 'en' ? 'text-left' : 'text-right';
+  // השעות נכתבות מהיומן בשפת התצוגה, כדי שימי השבוע יהיו בשפה הנכונה
+  const workingHours = siteData.schedule ? formatSchedule(getSchedule(siteData), lang) : siteData.workingHours;
 
   // קובעים את מקור ההגעה בכניסה (לפני שהכתובת משתנה), ורושמים לחיצות על וואטסאפ וטלפון
   useEffect(() => {
     if (!demo) getVisitSource();
   }, [demo]);
+  // מסמנים את השפה על <html>: כך גם פס העוגיות ותפריט הנגישות יוצגו באנגלית, וקוראי מסך יקראו נכון
+  useEffect(() => {
+    const root = document.documentElement;
+    const before = root.getAttribute('lang');
+    root.setAttribute('data-site-lang', lang);
+    root.setAttribute('lang', lang);
+    return () => {
+      root.removeAttribute('data-site-lang');
+      if (before) root.setAttribute('lang', before);
+    };
+  }, [lang]);
   const track = (type: 'whatsapp' | 'phone') => {
     if (!demo && !isPreview) trackSiteEvent(siteId, type);
   };
@@ -85,7 +133,8 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
   };
 
   return (
-    <div dir="rtl" data-site-mode={mode} data-hero={heroKind} data-services={servicesStyleOf(siteData)} data-about={aboutStyleOf(siteData)} className={`site-scope min-h-screen bg-white relative ${SITE_BODY_FONT}`}>
+    <SiteLangContext.Provider value={lang}>
+    <div dir={dir} lang={lang} data-site-mode={mode} data-hero={heroKind} data-services={servicesStyleOf(siteData)} data-about={aboutStyleOf(siteData)} className={`site-scope min-h-screen bg-white relative ${SITE_BODY_FONT}`}>
       {demo && (
         <div className="bg-gray-900 text-white px-4 py-3 flex flex-wrap items-center justify-center gap-3 text-sm font-bold">
           <span>זהו אתר דוגמה שנוצר ב-Opnyx.</span>
@@ -125,6 +174,7 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
           businessName={siteData.businessName}
           contactPhone={siteData.contactPhone}
           themeColor={theme}
+          localize={(text: string) => apptTextIn(text, rawSiteData, lang)}
           onClose={() => setIsMyAppointmentsOpen(false)}
         />
       )}
@@ -149,21 +199,32 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
       <header className={fullHero
         ? 'absolute inset-x-0 top-0 z-[100] py-4 px-5 md:px-10 flex justify-between items-center bg-gradient-to-b from-black/65 to-transparent'
         : 'bg-white/95 backdrop-blur border-b border-gray-200 py-3.5 px-5 md:px-8 flex justify-between items-center sticky top-0 z-[100]'}>
-        <h1 className={`${look.heading} !text-lg md:!text-2xl leading-tight ${fullHero ? '!text-white' : 'text-gray-900'}`}>{siteData.businessName || 'שם העסק'}</h1>
+        <h1 className={`${look.heading} !text-lg md:!text-2xl leading-tight ${fullHero ? '!text-white' : 'text-gray-900'}`}>{siteData.businessName || t('שם העסק', 'Business name')}</h1>
 
         <div className="flex items-center gap-1 md:gap-3">
+          {hasLangSwitch && (
+            <button
+              type="button"
+              onClick={switchLang}
+              lang={lang === 'he' ? 'en' : 'he'}
+              aria-label={lang === 'he' ? 'Switch to English' : 'מעבר לעברית'}
+              className={`text-xs md:text-sm font-bold px-3 py-1.5 rounded-full border transition-colors ${fullHero ? 'border-white/50 text-white hover:bg-white/15' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}
+            >
+              {lang === 'he' ? 'English' : 'עברית'}
+            </button>
+          )}
           {bookingEnabled && (
             <button onClick={openMyAppointmentsModal} className={`text-sm font-medium px-3 py-2.5 transition-colors ${fullHero ? 'text-white/85 hover:text-white' : 'text-gray-600 hover:text-gray-900'}`}>
-              התורים שלי
+              {t('התורים שלי', 'My appointments')}
             </button>
           )}
           {bookingEnabled && (
             <button onClick={() => openBookingModal()} className={`hidden md:inline-flex items-center gap-2 text-white px-5 py-2.5 font-bold text-sm ${look.button}`} style={{ backgroundColor: theme }}>
-              <CalendarIcon className="w-4 h-4" /> קביעת תור
+              <CalendarIcon className="w-4 h-4" /> {t('קביעת תור', 'Book now')}
             </button>
           )}
           <button onClick={scrollToContact} className={`px-5 py-2.5 font-bold text-sm border ${fullHero ? 'border-white/60 text-white hover:bg-white/10' : 'border-gray-300 text-gray-800 hover:bg-gray-50'} ${look.button}`}>
-            צור קשר
+            {t('צור קשר', 'Contact')}
           </button>
         </div>
       </header>
@@ -172,41 +233,41 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
       {splitHero ? (
         // פתיחה מפוצלת: טקסט בצד אחד ותמונה גבוהה בצד השני (בנייד: התמונה למעלה)
         <div className="pt-8 md:pt-14 pb-14 px-4 max-w-6xl mx-auto grid md:grid-cols-2 gap-8 md:gap-14 items-center">
-          <div className={`order-2 md:order-1 flex flex-col ${centered ? 'items-center text-center' : 'items-start text-right'}`}>
+          <div className={`order-2 md:order-1 flex flex-col ${centered ? 'items-center text-center' : `items-start ${startAlign}`}`}>
             <h2 className={`${look.heading} text-4xl md:text-6xl text-gray-900 leading-[1.05] !mt-0 !mb-0`}>{siteData.heroTitle}</h2>
             <p className="text-lg md:text-xl mt-5 text-gray-600 max-w-xl leading-relaxed !mb-0">{siteData.heroSubtitle}</p>
             <div className={`mt-8 flex flex-wrap gap-3 ${centered ? 'justify-center' : ''}`}>
               {bookingEnabled && (
                 <button onClick={() => openBookingModal()} className={`px-7 py-3.5 font-bold text-white ${look.button}`} style={{ backgroundColor: theme }}>
-                  קביעת תור
+                  {t('קביעת תור', 'Book now')}
                 </button>
               )}
               <button onClick={scrollToContact} className={`px-7 py-3.5 font-bold border border-gray-300 text-gray-800 hover:bg-gray-50 ${look.button}`}>
-                דברו איתנו
+                {t('דברו איתנו', 'Get in touch')}
               </button>
             </div>
           </div>
           <div className={`order-1 md:order-2 relative w-full aspect-[4/3] md:aspect-[4/5] overflow-hidden bg-gray-100 ${look.hero}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={siteData.generatedImageUrl || `https://image.pollinations.ai/prompt/${siteData.imageKeywords || 'modern business'}?width=1200&height=1500&nologo=true`} alt="תמונת העסק" className="absolute inset-0 w-full h-full object-cover" />
+            <img src={siteData.generatedImageUrl || `https://image.pollinations.ai/prompt/${siteData.imageKeywords || 'modern business'}?width=1200&height=1500&nologo=true`} alt={t('תמונת העסק', 'The business')} className="absolute inset-0 w-full h-full object-cover" />
           </div>
         </div>
       ) : (
       <div className={fullHero ? '' : 'pt-6 pb-14 px-4 max-w-6xl mx-auto'}>
         <div className={`relative w-full overflow-hidden bg-gray-900 flex flex-col justify-end ${fullHero ? 'h-[88svh] min-h-[560px] max-h-[920px]' : `h-[420px] md:h-[560px] ${look.hero}`}`}>
-          <img src={siteData.generatedImageUrl || `https://image.pollinations.ai/prompt/${siteData.imageKeywords || 'modern business'}?width=1920&height=1080&nologo=true`} alt="תמונת רקע" className="absolute inset-0 w-full h-full object-cover" />
-          <div className={`absolute inset-0 ${centered ? 'bg-gradient-to-t from-black/75 via-black/25 to-black/5' : 'bg-gradient-to-l from-black/75 via-black/40 to-black/10'}`} />
-          <div className={`relative z-10 w-full flex flex-col ${fullHero ? 'max-w-6xl mx-auto px-5 md:px-10 pt-28 pb-16 md:pb-24' : 'max-w-3xl p-6 md:p-12'} ${centered ? 'items-center text-center mx-auto' : 'items-start text-right'}`}>
+          <img src={siteData.generatedImageUrl || `https://image.pollinations.ai/prompt/${siteData.imageKeywords || 'modern business'}?width=1920&height=1080&nologo=true`} alt={t('תמונת רקע', 'Background')} className="absolute inset-0 w-full h-full object-cover" />
+          <div className={`absolute inset-0 ${centered ? 'bg-gradient-to-t from-black/75 via-black/25 to-black/5' : (lang === 'en' ? 'bg-gradient-to-r' : 'bg-gradient-to-l') + ' from-black/75 via-black/40 to-black/10'}`} />
+          <div className={`relative z-10 w-full flex flex-col ${fullHero ? 'max-w-6xl mx-auto px-5 md:px-10 pt-28 pb-16 md:pb-24' : 'max-w-3xl p-6 md:p-12'} ${centered ? 'items-center text-center mx-auto' : `items-start ${startAlign}`}`}>
             <h2 className={`${look.heading} ${fullHero ? 'text-5xl md:text-7xl max-w-4xl' : 'text-4xl md:text-6xl'} text-white leading-[1.05] !mt-0 !mb-0`}>{siteData.heroTitle}</h2>
             <p className="text-lg md:text-xl mt-5 text-white/90 max-w-xl leading-relaxed !mb-0">{siteData.heroSubtitle}</p>
             <div className={`mt-8 flex flex-wrap gap-3 ${centered ? 'justify-center' : ''}`}>
               {bookingEnabled && (
                 <button onClick={() => openBookingModal()} className={`px-7 py-3.5 font-bold text-white ${look.button}`} style={{ backgroundColor: theme }}>
-                  קביעת תור
+                  {t('קביעת תור', 'Book now')}
                 </button>
               )}
               <button onClick={scrollToContact} className={`px-7 py-3.5 font-bold text-white border border-white/70 hover:bg-white/10 ${look.button}`}>
-                דברו איתנו
+                {t('דברו איתנו', 'Get in touch')}
               </button>
             </div>
           </div>
@@ -219,16 +280,16 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
       <section className="py-14 md:py-20 px-4" style={{ backgroundColor: tint }}>
         <div className="site-about max-w-5xl mx-auto grid md:grid-cols-5 gap-10 md:gap-14 items-start">
           <div className="site-about-text md:col-span-3">
-            <h2 className={`${look.heading} text-4xl md:text-5xl text-gray-900 !mt-0 !mb-5`}>על העסק</h2>
+            <h2 className={`${look.heading} text-4xl md:text-5xl text-gray-900 !mt-0 !mb-5`}>{t('על העסק', 'About us')}</h2>
             <p className="text-lg text-gray-700 leading-8 whitespace-pre-wrap !mb-0">{siteData.aboutText}</p>
           </div>
           <div className={`site-about-info md:col-span-2 bg-white border border-gray-200 p-6 space-y-5 ${look.card}`}>
-            {siteData.workingHours && (
+            {workingHours && (
               <div className="flex gap-3">
                 <ClockIcon className="w-5 h-5 mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-sm font-bold text-gray-900 !mb-0.5">שעות פעילות</p>
-                  <p className="text-gray-600 text-sm !mb-0">{siteData.workingHours}</p>
+                  <p className="text-sm font-bold text-gray-900 !mb-0.5">{t('שעות פעילות', 'Opening hours')}</p>
+                  <p className="text-gray-600 text-sm !mb-0">{workingHours}</p>
                 </div>
               </div>
             )}
@@ -236,7 +297,7 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
               <div className="flex gap-3">
                 <PinIcon className="w-5 h-5 mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-sm font-bold text-gray-900 !mb-0.5">{isPhysical ? 'כתובת' : 'אזורי שירות'}</p>
+                  <p className="text-sm font-bold text-gray-900 !mb-0.5">{isPhysical ? t('כתובת', 'Address') : t('אזורי שירות', 'Service areas')}</p>
                   <p className="text-gray-600 text-sm !mb-2">{siteData.location}</p>
                   {isPhysical && (
                     <div className="flex flex-wrap gap-2">
@@ -251,7 +312,7 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
               <div className="flex gap-3">
                 <PhoneIcon className="w-5 h-5 mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-sm font-bold text-gray-900 !mb-0.5">טלפון</p>
+                  <p className="text-sm font-bold text-gray-900 !mb-0.5">{t('טלפון', 'Phone')}</p>
                   <a href={`tel:${siteData.contactPhone}`} onClick={() => track('phone')} dir="ltr" className="text-gray-600 text-sm hover:underline">{siteData.contactPhone}</a>
                 </div>
               </div>
@@ -265,7 +326,7 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
         <section className="py-16 md:py-28 px-4 bg-white">
           <div className="site-services max-w-6xl mx-auto grid md:grid-cols-12 gap-10 md:gap-16 items-start">
             <div className="site-services-head md:col-span-4">
-              <h2 className={`${look.heading} text-4xl md:text-5xl text-gray-900 !mt-0 !mb-0 md:sticky md:top-28`}>השירותים והמחירון</h2>
+              <h2 className={`${look.heading} text-4xl md:text-5xl text-gray-900 !mt-0 !mb-0 md:sticky md:top-28`}>{t('השירותים והמחירון', 'Services and prices')}</h2>
             </div>
             <ul className="site-services-list md:col-span-8 divide-y divide-gray-200 border-y border-gray-200">
               {siteData.services?.map((service: any, index: number) => (
@@ -282,9 +343,9 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
                     <p className="text-gray-600 text-[15px] md:text-base leading-relaxed whitespace-pre-wrap !mt-2 !mb-0">{service.description}</p>
                     {bookingEnabled && (
                       <div className="mt-4 flex items-center justify-between gap-3">
-                        <span className="text-sm text-gray-500 flex items-center gap-1.5"><ClockIcon className="w-4 h-4" />{service.duration || '60 דקות'}</span>
-                        <button onClick={() => openBookingModal(service.name)} className={`px-5 py-2.5 font-bold text-sm text-white ${look.button}`} style={{ backgroundColor: theme }}>
-                          קבעו תור
+                        <span className="text-sm text-gray-500 flex items-center gap-1.5"><ClockIcon className="w-4 h-4" />{service.duration || t('60 דקות', '60 minutes')}</span>
+                        <button onClick={() => openBookingModal(service.bookingName ?? service.name)} className={`px-5 py-2.5 font-bold text-sm text-white ${look.button}`} style={{ backgroundColor: theme }}>
+                          {t('קבעו תור', 'Book')}
                         </button>
                       </div>
                     )}
@@ -323,7 +384,7 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
           themeColor={theme}
           phone={siteData.contactPhone}
           businessName={siteData.businessName}
-          title={`המוצרים של ${member.name}`}
+          title={t(`המוצרים של ${member.name}`, `${member.name}'s products`)}
           contextName={member.name}
           headingClass={look.heading}
           cardClass={look.card}
@@ -335,13 +396,13 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
 
       {bookingEnabled && (
         <div className="py-10 px-4 text-center bg-white border-t border-gray-100">
-          <p className="text-gray-600 mb-3 !mb-3">כבר קבעתם תור אצלנו? אפשר לבטל לפני התור, ולכתוב ביקורת אחריו.</p>
+          <p className="text-gray-600 mb-3 !mb-3">{t('כבר קבעתם תור אצלנו? אפשר לבטל לפני התור, ולכתוב ביקורת אחריו.', 'Already booked with us? You can cancel before your appointment and leave a review after it.')}</p>
           <button
             onClick={openMyAppointmentsModal}
             className={`px-7 py-3 font-bold text-white hover:opacity-90 ${look.button}`}
             style={{ backgroundColor: theme }}
           >
-            התורים שלי: ביטול וביקורת
+            {t('התורים שלי: ביטול וביקורת', 'My appointments: cancel and review')}
           </button>
         </div>
       )}
@@ -350,11 +411,11 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
       {demo ? (
         <section className="py-14 px-4 border-t" style={{ backgroundColor: tint }}>
           <div className="max-w-5xl mx-auto">
-            <h2 className={`${look.heading} text-3xl text-gray-900 !mt-0 !mb-8 ${centered ? 'text-center' : ''}`}>מה הלקוחות אומרים</h2>
+            <h2 className={`${look.heading} text-3xl text-gray-900 !mt-0 !mb-8 ${centered ? 'text-center' : ''}`}>{t('מה הלקוחות אומרים', 'What our customers say')}</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-x-10">
-              {DEMO_REVIEWS.map((r) => (
-                <div key={r.name} className="border-t border-gray-300 py-6 text-right">
-                  <div className="text-amber-500 text-lg mb-2" aria-label={`${r.rating} כוכבים`}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</div>
+              {(lang === 'en' ? DEMO_REVIEWS_EN : DEMO_REVIEWS).map((r) => (
+                <div key={r.name} className={`border-t border-gray-300 py-6 ${startAlign}`}>
+                  <div className="text-amber-500 text-lg mb-2" aria-label={t(`${r.rating} כוכבים`, `${r.rating} stars`)}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</div>
                   <p className="text-gray-700 mb-3">{r.comment}</p>
                   <p className="text-sm font-bold text-gray-500 !mb-0">{r.name}</p>
                 </div>
@@ -369,8 +430,8 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
       {/* -------------------- צור קשר -------------------- */}
       <section id="contact-section" className="py-16 md:py-24 px-4 bg-gray-900 text-white">
         <div className={`max-w-3xl mx-auto ${centered ? 'text-center' : ''}`}>
-          <h2 className={`${look.heading} text-4xl md:text-5xl !text-white !mt-0 !mb-4`}>דברו איתנו</h2>
-          <p className="text-gray-300 text-lg !mb-8">{siteData.contactText || 'נשמח לשמוע מכם.'}</p>
+          <h2 className={`${look.heading} text-4xl md:text-5xl !text-white !mt-0 !mb-4`}>{t('דברו איתנו', 'Get in touch')}</h2>
+          <p className="text-gray-300 text-lg !mb-8">{siteData.contactText || t('נשמח לשמוע מכם.', 'We would love to hear from you.')}</p>
           <div className={`flex flex-col sm:flex-row gap-3 ${centered ? 'justify-center' : ''}`}>
             <a
               href={waLink || '#'}
@@ -379,11 +440,11 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
               onClick={demo ? (e) => { e.preventDefault(); setShowDemoNotice(true); } : () => track('whatsapp')}
               className={`inline-flex items-center justify-center gap-2.5 bg-[#15803d] hover:bg-[#166534] text-white px-8 py-4 font-bold text-lg ${look.button}`}
             >
-              <WhatsappIcon className="w-5 h-5" /> וואטסאפ לבעל העסק
+              <WhatsappIcon className="w-5 h-5" /> {t('וואטסאפ לבעל העסק', 'WhatsApp us')}
             </a>
             {siteData.contactPhone && !demo && (
               <a href={`tel:${siteData.contactPhone}`} onClick={() => track('phone')} className={`inline-flex items-center justify-center gap-2.5 border border-white/40 hover:bg-white/10 text-white px-8 py-4 font-bold text-lg ${look.button}`}>
-                <PhoneIcon className="w-5 h-5" /> התקשרו
+                <PhoneIcon className="w-5 h-5" /> {t('התקשרו', 'Call us')}
               </a>
             )}
           </div>
@@ -392,10 +453,10 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
 
       <footer className="pt-6 pb-28 md:pb-10 px-4 text-center text-xs text-gray-500 border-t border-gray-100 bg-white">
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-          <Link href="/privacy" className="underline hover:text-gray-800 py-1">מדיניות פרטיות</Link>
-          <Link href="/terms" className="underline hover:text-gray-800 py-1">תקנון</Link>
-          <Link href="/accessibility" className="underline hover:text-gray-800 py-1">הצהרת נגישות</Link>
-          <span>נבנה ב-<Link href="/" className="underline hover:text-gray-800">Opnyx</Link></span>
+          <Link href="/privacy" className="underline hover:text-gray-800 py-1">{t('מדיניות פרטיות', 'Privacy policy')}</Link>
+          <Link href="/terms" className="underline hover:text-gray-800 py-1">{t('תקנון', 'Terms')}</Link>
+          <Link href="/accessibility" className="underline hover:text-gray-800 py-1">{t('הצהרת נגישות', 'Accessibility')}</Link>
+          <span>{t('נבנה ב-', 'Built with ')}<Link href="/" className="underline hover:text-gray-800">Opnyx</Link></span>
         </div>
       </footer>
 
@@ -404,16 +465,17 @@ export default function SiteView({ siteData, siteId, isPreview = false, demo = f
         <div className="md:hidden fixed bottom-0 inset-x-0 z-[150] bg-white/95 backdrop-blur border-t border-gray-200 p-3 flex gap-3">
           {bookingEnabled && (
             <button onClick={() => openBookingModal()} className={`flex-1 py-3 font-bold text-white flex items-center justify-center gap-2 ${look.button}`} style={{ backgroundColor: theme }}>
-              <CalendarIcon className="w-4 h-4" /> קביעת תור
+              <CalendarIcon className="w-4 h-4" /> {t('קביעת תור', 'Book now')}
             </button>
           )}
           {waLink && (
             <a href={waLink} onClick={() => track('whatsapp')} target="_blank" rel="noopener noreferrer" className={`flex-1 py-3 font-bold text-white bg-[#15803d] flex items-center justify-center gap-2 ${look.button}`}>
-              <WhatsappIcon className="w-4 h-4" /> וואטסאפ
+              <WhatsappIcon className="w-4 h-4" /> {t('וואטסאפ', 'WhatsApp')}
             </a>
           )}
         </div>
       )}
     </div>
+    </SiteLangContext.Provider>
   );
 }

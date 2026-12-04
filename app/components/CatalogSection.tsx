@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useSiteT } from './SiteLangContext';
 
 export type CatalogItem = { name: string; description?: string; price?: string; image?: string };
 export type CatalogCategory = { id: string; name: string; items: CatalogItem[] };
@@ -29,8 +30,10 @@ function whatsappNumber(phone?: string) {
 }
 
 // תצוגת הקטגוריות באתר הציבורי: כפתור לכל קטגוריה שפותח את רשימת המוצרים.
-export default function CatalogSection({ catalog, themeColor = '#2563eb', phone, businessName, title = 'מה אנחנו מוכרים', contextName, headingClass = '', cardClass = 'rounded-2xl', buttonClass = 'rounded-full', background, onWhatsapp }: Props) {
+export default function CatalogSection({ catalog, themeColor = '#2563eb', phone, businessName, title, contextName, headingClass = '', cardClass = 'rounded-2xl', buttonClass = 'rounded-full', background, onWhatsapp }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const t = useSiteT();
+  const heading = title || t('מה אנחנו מוכרים', 'What we sell');
   const categories = (catalog ?? []).filter((c) => c.name && c.items?.length > 0);
   if (categories.length === 0) return null;
 
@@ -38,9 +41,9 @@ export default function CatalogSection({ catalog, themeColor = '#2563eb', phone,
   const wa = whatsappNumber(phone);
 
   return (
-    <section className="py-14 md:py-20 px-4 bg-white border-t" dir="rtl" style={background ? { backgroundColor: background } : undefined}>
+    <section className="py-14 md:py-20 px-4 bg-white border-t" dir={t.dir} style={background ? { backgroundColor: background } : undefined}>
       <div className="max-w-5xl mx-auto text-center">
-        <h2 className={`${headingClass} text-4xl md:text-5xl text-gray-900 !mt-0 !mb-8`}>{title}</h2>
+        <h2 className={`${headingClass} text-4xl md:text-5xl text-gray-900 !mt-0 !mb-8`}>{heading}</h2>
         <div className="flex flex-wrap justify-center gap-3">
           {categories.map((c) => (
             <button
@@ -59,11 +62,11 @@ export default function CatalogSection({ catalog, themeColor = '#2563eb', phone,
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer" onClick={() => setOpenId(null)}></div>
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto relative z-10 p-6 md:p-8">
-            <button onClick={() => setOpenId(null)} aria-label="סגור" className="absolute top-4 left-4 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">×</button>
+            <button onClick={() => setOpenId(null)} aria-label={t('סגור', 'Close')} className="absolute top-4 end-4 bg-gray-100 text-gray-600 hover:bg-gray-200 w-10 h-10 rounded-full text-xl">×</button>
             <h3 className="text-3xl font-extrabold text-gray-900 text-center mb-8">{active.name}</h3>
             <div className="grid sm:grid-cols-2 gap-5">
               {active.items.map((item, i) => (
-                <div key={i} className={`border border-gray-200 p-5 flex flex-col text-right ${cardClass}`}>
+                <div key={i} className={`border border-gray-200 p-5 flex flex-col text-start ${cardClass}`}>
                   {item.image && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={item.image} alt={item.name} loading="lazy" className="w-full h-44 object-cover rounded-xl mb-3" />
@@ -74,13 +77,13 @@ export default function CatalogSection({ catalog, themeColor = '#2563eb', phone,
                     <span className="font-extrabold text-lg" style={{ color: themeColor }}>{item.price || ''}</span>
                     {wa && (
                       <a
-                        href={`https://wa.me/${wa}?text=${encodeURIComponent(`שלום${businessName ? ` ${businessName}` : ''}, אני מעוניין ב${item.name} (${active.name})${contextName ? ` אצל ${contextName}` : ''} שראיתי באתר.`)}`}
+                        href={`https://wa.me/${wa}?text=${encodeURIComponent(t(`שלום${businessName ? ` ${businessName}` : ''}, אני מעוניין ב${item.name} (${active.name})${contextName ? ` אצל ${contextName}` : ''} שראיתי באתר.`, `Hello${businessName ? ` ${businessName}` : ''}, I am interested in ${item.name} (${active.name})${contextName ? ` from ${contextName}` : ''} that I saw on your website.`))}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={onWhatsapp}
                         className={`bg-[#15803d] hover:bg-[#166534] text-white font-bold text-sm px-4 py-2 transition-colors ${buttonClass}`}
                       >
-                        אני מעוניין בוואטסאפ
+                        {t('אני מעוניין בוואטסאפ', 'I am interested (WhatsApp)')}
                       </a>
                     )}
                   </div>

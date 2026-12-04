@@ -4,6 +4,7 @@ import { getUserFromRequest, UUID_RE } from '@/app/utils/auth';
 import { slugBase } from '@/app/utils/slug';
 import { getClosures, getOverrides, getSchedule } from '@/app/utils/schedule';
 import { isAboutStyle, isHeadingFont, isHeroLayout, isServicesStyle, isSiteMode, isStylePreset } from '@/app/utils/site-theme';
+import { translationOf } from '@/app/utils/site-lang';
 
 const MAX_CONTENT_BYTES = 1_000_000;
 const MAX_SITES_PER_USER = 20;
@@ -22,6 +23,27 @@ async function uniqueSlug(supabase: ReturnType<typeof getSupabaseAdmin>, content
 }
 
 // יצירה או עדכון של אתר של המשתמש המחובר. סטטוס ה-Pro נקבע כאן, בשרת, לפי pro_users.
+// כשבעל העסק משנה שם של שירות (למשל בתרגום האתר לאנגלית), המטפלים בצוות ממשיכים לעשות אותו שירות.
+// עובד רק כשמספר השירותים לא השתנה: אז השירות במקום ה-i קיבל שם חדש.
+async function renameStaffServices(supabase: ReturnType<typeof getSupabaseAdmin>, siteId: string, before: unknown, after: unknown) {
+  if (!Array.isArray(before) || !Array.isArray(after) || before.length !== after.length) return;
+  const renames = new Map<string, string>();
+  before.forEach((s, i) => {
+    const from = typeof s?.name === 'string' ? s.name : '';
+    const to = typeof after[i]?.name === 'string' ? after[i].name : '';
+    if (from && to && from !== to) renames.set(from, to);
+  });
+  if (renames.size === 0) return;
+  const { data: staff } = await supabase.from('site_staff').select('id, services').eq('site_id', siteId);
+  for (const row of staff ?? []) {
+    if (!Array.isArray(row.services)) continue;
+    const next = row.services.map((name: string) => renames.get(name) ?? name);
+    if (next.some((name: string, i: number) => name !== row.services[i])) {
+      await supabase.from('site_staff').update({ services: next }).eq('id', row.id);
+    }
+  }
+}
+
 export async function POST(req: Request) {
   try {
     const user = await getUserFromRequest(req);
@@ -86,6 +108,9 @@ export async function POST(req: Request) {
     if (content.servicesStyle !== undefined && !isServicesStyle(content.servicesStyle)) delete content.servicesStyle;
     if (content.aboutStyle !== undefined && !isAboutStyle(content.aboutStyle)) delete content.aboutStyle;
     if (content.emailNotifications !== undefined && typeof content.emailNotifications !== 'boolean') delete content.emailNotifications;
+    if (content.language !== undefined && content.language !== 'he' && content.language !== 'en') delete content.language;
+    // התרגום לשפה השנייה (כפתור עברית/English באתר): נשמר רק בצורה תקינה ובשפה אחרת מהראשית
+    if (content.translation !== undefined && !translationOf(content)) delete content.translation;
 
     // שעות פעילות, סגירות ושינויים חד-פעמיים: נשמרים רק ערכים תקינים, ובכמות מוגבלת
     if (content.schedule !== undefined) content.schedule = getSchedule(content);
@@ -133,6 +158,7 @@ export async function POST(req: Request) {
       if (!data || data.length === 0) {
         return NextResponse.json({ error: 'האתר לא נמצא' }, { status: 404 });
       }
+      await renameStaffServices(supabase, id, existing?.content?.services, content.services);
       return NextResponse.json({ id: data[0].id });
     }
 

@@ -4,6 +4,7 @@ import { UUID_RE } from '@/app/utils/auth';
 import { getClientIp, isRateLimited } from '@/app/utils/rate-limit';
 import { googleCalendarUrl, icsFile, serviceFromDate, type CalendarEvent } from '@/app/utils/calendar';
 import { siteOrigin } from '@/app/utils/public-site';
+import { siteLangOf } from '@/app/utils/site-lang';
 
 type Ctx = { params: Promise<{ token: string }> };
 
@@ -30,7 +31,7 @@ export async function GET(req: Request, { params }: Ctx) {
     start: String(appt.starts_at),
     end: String(appt.ends_at),
     location,
-    details: `לביטול או לפרטים: ${siteOrigin()}/my-appointments`,
+    details: `${siteLangOf(site?.content) === 'en' ? 'To cancel or for details' : 'לביטול או לפרטים'}: ${siteOrigin()}/my-appointments`,
   };
 
   if (new URL(req.url).searchParams.get('type') === 'google') {
