@@ -296,10 +296,9 @@ export default function CreatePage() {
 
   // שפות האתר. ה-AI מתרגם את הטקסטים, ובעל העסק רואה את התוצאה ושומר.
   //   שפה ראשית: באיזו שפה האתר נפתח (ובאיזו שפה כותבים בעורך).
-  //   כפתור עברית/English: תרגום נוסף שנשמר באתר, והגולשים מחליפים ביניהם בכפתור.
+  //   כפתור עברית/English באתר: תמיד מופיע (אלא אם בעל העסק הסתיר). התרגום נוצר בלחיצה הראשונה של גולש ונשמר.
   const [isTranslating, setIsTranslating] = useState(false);
   const otherLang = siteLangOf(siteData) === 'en' ? 'he' : 'en';
-  const hasLangSwitch = Boolean(translationOf(siteData));
 
   const requestTranslation = async (to: 'he' | 'en'): Promise<SiteTexts> => {
     const res = await fetch('/api/generate-site', {
@@ -342,28 +341,6 @@ export default function CreatePage() {
       });
       alert(t('השפה הראשית הוחלפה. עברו על הטקסטים, ולחצו על "שמור" כדי שהשינוי יעלה לאתר.', 'The main language was changed. Go over the texts, and click "Save" to put the change on the site.'));
     });
-  };
-
-  // הוספה או עדכון של כפתור עברית/English לגולשים
-  const addLangSwitch = () => {
-    const update = hasLangSwitch;
-    const question = update
-      ? t('לעדכן את התרגום?\nה-AI יתרגם מחדש את כל הטקסטים של האתר, כולל מה ששיניתם מאז התרגום הקודם.', 'Update the translation?\nThe AI will translate all the site texts again, including what you changed since the last translation.')
-      : t(`להוסיף לאתר כפתור ${otherLang === 'en' ? 'English' : 'עברית'}?\nה-AI יתרגם את כל הטקסטים של האתר (כותרות, אודות, שירותים ומוצרים), והגולשים יוכלו לעבור בין עברית לאנגלית בכפתור בראש האתר. אחרי זה לחצו על "שמור".`, `Add a${otherLang === 'en' ? 'n English' : ' Hebrew'} button to the site?\nThe AI will translate all the site texts (titles, about, services and products), and visitors can switch between Hebrew and English with a button at the top of the site. Then click "Save".`);
-    if (!confirm(question)) return;
-    runTranslation(async () => {
-      const texts = await requestTranslation(otherLang);
-      updateFields({ translation: { lang: otherLang, texts } });
-      alert(update
-        ? t('התרגום עודכן. לחצו על "שמור" כדי שהשינוי יעלה לאתר.', 'The translation was updated. Click "Save" to put the change on the site.')
-        : t('נוסף כפתור עברית/English לאתר. לחצו על "שמור" כדי שהשינוי יעלה לאתר.', 'A Hebrew/English button was added to the site. Click "Save" to put the change on the site.'));
-    });
-  };
-
-  const removeLangSwitch = () => {
-    if (!confirm(t('להוריד את כפתור עברית/English מהאתר?\nהאתר יוצג רק בשפה הראשית. אפשר להוסיף אותו שוב בכל זמן.', 'Remove the Hebrew/English button from the site?\nThe site will show only in its main language. You can add it again any time.'))) return;
-    setShowSettings(false);
-    updateFields({ translation: null });
   };
 
   const updateFields = (fields: Record<string, any>) => {
@@ -879,14 +856,9 @@ export default function CreatePage() {
                 <button disabled={isTranslating} className="px-5 py-4 text-start hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors disabled:opacity-50" onClick={switchLanguage}>
                   <span>{siteLangOf(siteData) === 'en' ? t('שפה ראשית: English (החלף לעברית)', 'Site main language: English (switch to Hebrew)') : t('שפה ראשית: עברית (החלף לאנגלית)', 'Site main language: Hebrew (switch to English)')}</span>
                 </button>
-                <button disabled={isTranslating} className="px-5 py-4 text-start hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors disabled:opacity-50" onClick={addLangSwitch}>
-                  <span>{hasLangSwitch ? t('כפתור עברית/English: פעיל (עדכן תרגום)', 'Hebrew/English button: on (update translation)') : t('הוסף לאתר כפתור עברית/English', 'Add a Hebrew/English button to the site')}</span>
+                <button className="px-5 py-4 text-start hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors" onClick={() => { updateField('hideLangSwitch', siteData.hideLangSwitch !== true); setShowSettings(false); }}>
+                  <span>{siteData.hideLangSwitch === true ? t('הצג באתר את כפתור עברית/English', 'Show the Hebrew/English button on the site') : t('הסתר מהאתר את כפתור עברית/English', 'Hide the Hebrew/English button from the site')}</span>
                 </button>
-                {hasLangSwitch && (
-                  <button className="px-5 py-4 text-start hover:bg-red-50 border-b border-gray-50 text-red-600 font-bold flex justify-between items-center transition-colors" onClick={removeLangSwitch}>
-                    <span>{t('הסר את כפתור עברית/English', 'Remove the Hebrew/English button')}</span>
-                  </button>
-                )}
                 <button className="px-5 py-4 text-start hover:bg-blue-50 border-b border-gray-50 text-blue-700 font-bold flex justify-between items-center transition-colors" onClick={() => { updateField('showServices', siteData.showServices === false); setShowSettings(false); }}>
                   <span>{siteData.showServices === false ? t('הצג סעיף שירותים', 'Show services section') : t('הסתר סעיף שירותים', 'Hide services section')}</span>
                 </button>

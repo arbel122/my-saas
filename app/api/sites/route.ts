@@ -4,7 +4,7 @@ import { getUserFromRequest, UUID_RE } from '@/app/utils/auth';
 import { slugBase } from '@/app/utils/slug';
 import { getClosures, getOverrides, getSchedule } from '@/app/utils/schedule';
 import { isAboutStyle, isHeadingFont, isHeroLayout, isServicesStyle, isSiteMode, isStylePreset } from '@/app/utils/site-theme';
-import { translationOf } from '@/app/utils/site-lang';
+import { siteLangOf, siteTextsOf, translationOf } from '@/app/utils/site-lang';
 import { uiT } from '@/app/utils/ui-lang';
 
 const MAX_CONTENT_BYTES = 1_000_000;
@@ -113,6 +113,7 @@ export async function POST(req: Request) {
     if (content.language !== undefined && content.language !== 'he' && content.language !== 'en') delete content.language;
     // התרגום לשפה השנייה (כפתור עברית/English באתר): נשמר רק בצורה תקינה ובשפה אחרת מהראשית
     if (content.translation !== undefined && !translationOf(content)) delete content.translation;
+    if (content.hideLangSwitch !== undefined && typeof content.hideLangSwitch !== 'boolean') delete content.hideLangSwitch;
 
     // שעות פעילות, סגירות ושינויים חד-פעמיים: נשמרים רק ערכים תקינים, ובכמות מוגבלת
     if (content.schedule !== undefined) content.schedule = getSchedule(content);
@@ -148,6 +149,8 @@ export async function POST(req: Request) {
       content.hiddenReviewIds = Array.isArray(existing?.content?.hiddenReviewIds) ? existing.content.hiddenReviewIds : [];
       // הכתובת הקריאה מנוהלת רק בשרת ולא משתנה בעריכה
       content.slug = typeof existing?.content?.slug === 'string' && existing.content.slug ? existing.content.slug : await uniqueSlug(supabase, content, id);
+      content.translation = keptTranslation(existing?.content, content);
+      if (!content.translation) delete content.translation;
 
       const { data, error } = await supabase
         .from('sites')
@@ -188,4 +191,20 @@ export async function POST(req: Request) {
     console.error('Save site error:', err);
     return NextResponse.json({ error: t('שגיאה בשמירת האתר', 'Could not save the site') }, { status: 500 });
   }
+}
+
+// התרגום לשפה השנייה (כפתור השפה באתר) בשמירה מהעורך:
+// - בעל העסק תרגם עכשיו בעורך (תרגום חדש): נשמר.
+// - הטקסטים או השפה הראשית השתנו: התרגום הישן נמחק, ונוצר מחדש כשגולש ילחץ על כפתור השפה.
+// - שום טקסט לא השתנה: נשאר התרגום שכבר שמור (גם אם גולש יצר אותו אחרי שהעורך נפתח).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function keptTranslation(oldContent: any, newContent: any) {
+  const sent = translationOf(newContent);
+  const old = oldContent ? translationOf(oldContent) : null;
+  if (sent && JSON.stringify(sent) !== JSON.stringify(old)) return sent;
+  const sameTexts =
+    !!oldContent &&
+    siteLangOf(oldContent) === siteLangOf(newContent) &&
+    JSON.stringify(siteTextsOf(oldContent)) === JSON.stringify(siteTextsOf(newContent));
+  return sameTexts ? old ?? sent : null;
 }

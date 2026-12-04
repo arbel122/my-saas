@@ -14,7 +14,7 @@ import { SITE_BODY_FONT, aboutStyleOf, heroLayoutOf, sectionTint, servicesStyleO
 import { getVisitSource, trackSiteEvent } from '../utils/source';
 import type { StaffCatalog } from '../utils/staff';
 import { SiteLangContext } from './SiteLangContext';
-import { apptTextIn, contentInLang, dirOf, siteLangsOf, tr, type SiteLang } from '../utils/site-lang';
+import { apptTextIn, contentInLang, dirOf, siteLangOf, siteLangsOf, tr, translationOf, type SiteLang, type SiteTranslation } from '../utils/site-lang';
 import { formatSchedule, getSchedule } from '../utils/schedule';
 
 type Props = {
@@ -52,21 +52,52 @@ export default function SiteView({ siteData: rawSiteData, siteId, isPreview = fa
   const [showDemoNotice, setShowDemoNotice] = useState(false);
 
   // שפת התצוגה: הראשית, או השנייה אם לאתר יש כפתור עברית/English והגולש בחר בה
-  const langs = siteLangsOf(rawSiteData);
+  // תרגום שהגיע עכשיו מהשרת (אם לאתר לא היה תרגום שמור), מתווסף לתוכן
+  const [fetchedTranslation, setFetchedTranslation] = useState<SiteTranslation | null>(null);
+  const [translating, setTranslating] = useState(false);
+  const contentWithTr = useMemo(() => (fetchedTranslation && !translationOf(rawSiteData) ? { ...rawSiteData, translation: fetchedTranslation } : rawSiteData), [rawSiteData, fetchedTranslation]);
+  const langs = siteLangsOf(contentWithTr);
+  const mainLang = siteLangOf(rawSiteData);
+  const otherLang: SiteLang = mainLang === 'he' ? 'en' : 'he';
   const [chosenLang, setChosenLang] = useState<SiteLang | null>(null);
   const lang: SiteLang = chosenLang && langs.includes(chosenLang) ? chosenLang : langs[0];
-  const siteData = useMemo(() => contentInLang(rawSiteData, lang), [rawSiteData, lang]);
-  const hasLangSwitch = langs.length > 1;
+  const siteData = useMemo(() => contentInLang(contentWithTr, lang), [contentWithTr, lang]);
+  // הכפתור מופיע כשיש תרגום, או באתר אמיתי שפורסם (ואז התרגום נוצר בלחיצה), אלא אם בעל העסק הסתיר אותו
+  const canTranslate = !!siteId && !demo && !isPreview && rawSiteData?.hideLangSwitch !== true;
+  const hasLangSwitch = langs.length > 1 || canTranslate;
+
+  // מביא את התרגום מהשרת (שם הוא נוצר פעם אחת ונשמר). מחזיר true אם הצליח.
+  const loadTranslation = async () => {
+    if (langs.length > 1) return true;
+    if (!canTranslate || !siteId) return false;
+    setTranslating(true);
+    try {
+      const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/translate?lang=${otherLang}`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.translation) throw new Error(data.error || '');
+      setFetchedTranslation(data.translation);
+      return true;
+    } catch (err) {
+      alert((err instanceof Error && err.message) || tr(otherLang, 'התרגום לא הצליח כרגע. נסו שוב בעוד רגע.', 'The translation is not available right now. Please try again in a moment.'));
+      return false;
+    } finally {
+      setTranslating(false);
+    }
+  };
+
   // בכניסה: השפה הראשית, אלא אם הגולש כבר בחר בעבר שפה אחרת בכפתור
   useEffect(() => {
     if (!hasLangSwitch) return;
     let saved: string | null = null;
     try { saved = localStorage.getItem(LANG_KEY); } catch {}
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- נקרא פעם אחת מהדפדפן, אחרי הטעינה
-    if (saved === 'he' || saved === 'en') setChosenLang(saved);
+    if (saved !== otherLang) return;
+    // הגולש בחר בעבר בשפה השנייה: מציגים אותה (ואם צריך, מביאים את התרגום)
+    loadTranslation().then((ok) => { if (ok) setChosenLang(saved as SiteLang); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- פעם אחת, אחרי הטעינה
   }, [hasLangSwitch]);
-  const switchLang = () => {
+  const switchLang = async () => {
     const next: SiteLang = lang === 'he' ? 'en' : 'he';
+    if (next !== mainLang && !(await loadTranslation())) return;
     setChosenLang(next);
     try { localStorage.setItem(LANG_KEY, next); } catch {}
   };
@@ -206,11 +237,13 @@ export default function SiteView({ siteData: rawSiteData, siteId, isPreview = fa
             <button
               type="button"
               onClick={switchLang}
+              disabled={translating}
+              aria-busy={translating}
               lang={lang === 'he' ? 'en' : 'he'}
               aria-label={lang === 'he' ? 'Switch to English' : 'מעבר לעברית'}
               className={`text-xs md:text-sm font-bold px-3 py-1.5 rounded-full border transition-colors ${fullHero ? 'border-white/50 text-white hover:bg-white/15' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}
             >
-              {lang === 'he' ? 'English' : 'עברית'}
+              {translating ? (lang === 'he' ? 'Translating...' : 'מתרגם...') : lang === 'he' ? 'English' : 'עברית'}
             </button>
           )}
           {bookingEnabled && (
