@@ -48,22 +48,22 @@ const LOOKS: Record<SitePreset, Omit<SiteLook, 'preset'>> = {
 };
 
 // סגנונות שבעל העסק יכול לבחור בעצמו בעורך (במקום הזיהוי האוטומטי לפי התחום)
-export const STYLE_OPTIONS: Array<{ id: SitePreset; label: string; hint: string }> = [
-  { id: 'general', label: 'נקי ומודרני', hint: 'מאוזן, מתאים לכל עסק' },
-  { id: 'beauty', label: 'רך ואלגנטי', hint: 'פינות עגולות, כותרות קלאסיות' },
-  { id: 'professional', label: 'רשמי', hint: 'קווים ישרים, טקסט בצד' },
-  { id: 'food', label: 'חם ונועז', hint: 'כותרות עבות, רקע חם' },
-  { id: 'trades', label: 'חזק ופשוט', hint: 'כותרות כבדות, פינות קטנות' },
-  { id: 'fitness', label: 'אנרגטי', hint: 'כותרות כבדות, צבע בולט' },
+export const STYLE_OPTIONS: Array<{ id: SitePreset; label: string; hint: string; labelEn: string; hintEn: string }> = [
+  { id: 'general', label: 'נקי ומודרני', hint: 'מאוזן, מתאים לכל עסק', labelEn: 'Clean and modern', hintEn: 'Balanced, suits any business' },
+  { id: 'beauty', label: 'רך ואלגנטי', hint: 'פינות עגולות, כותרות קלאסיות', labelEn: 'Soft and elegant', hintEn: 'Round corners, classic headings' },
+  { id: 'professional', label: 'רשמי', hint: 'קווים ישרים, טקסט בצד', labelEn: 'Formal', hintEn: 'Straight lines, text to the side' },
+  { id: 'food', label: 'חם ונועז', hint: 'כותרות עבות, רקע חם', labelEn: 'Warm and bold', hintEn: 'Thick headings, warm background' },
+  { id: 'trades', label: 'חזק ופשוט', hint: 'כותרות כבדות, פינות קטנות', labelEn: 'Strong and simple', hintEn: 'Heavy headings, small corners' },
+  { id: 'fitness', label: 'אנרגטי', hint: 'כותרות כבדות, צבע בולט', labelEn: 'Energetic', hintEn: 'Heavy headings, striking color' },
 ];
 
 // גופני כותרות לבחירה. כל אחד מהם תומך בעברית.
 export type HeadingFont = 'serif' | 'display' | 'bold' | 'clean';
-export const FONT_OPTIONS: Array<{ id: HeadingFont; label: string; className: string }> = [
-  { id: 'serif', label: 'קלאסי', className: `${SERIF} font-bold` },
-  { id: 'display', label: 'עגול ועבה', className: DISPLAY },
-  { id: 'bold', label: 'חזק', className: `${BOLD} font-extrabold` },
-  { id: 'clean', label: 'נקי', className: `${BODY} font-extrabold` },
+export const FONT_OPTIONS: Array<{ id: HeadingFont; label: string; labelEn: string; className: string }> = [
+  { id: 'serif', label: 'קלאסי', labelEn: 'Classic', className: `${SERIF} font-bold` },
+  { id: 'display', label: 'עגול ועבה', labelEn: 'Round and thick', className: DISPLAY },
+  { id: 'bold', label: 'חזק', labelEn: 'Strong', className: `${BOLD} font-extrabold` },
+  { id: 'clean', label: 'נקי', labelEn: 'Clean', className: `${BODY} font-extrabold` },
 ];
 
 export const isStylePreset = (v: unknown): v is SitePreset => STYLE_OPTIONS.some((o) => o.id === v);

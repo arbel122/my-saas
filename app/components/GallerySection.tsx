@@ -43,7 +43,7 @@ export default function GallerySection({ images, headingClass, cardClass, button
   const addFiles = async (files: FileList | null) => {
     if (!files || !onUpload || !onChange) return;
     const room = MAX_GALLERY_IMAGES - images.length;
-    if (room <= 0) return alert(`אפשר עד ${MAX_GALLERY_IMAGES} תמונות בגלריה.`);
+    if (room <= 0) return alert(t(`אפשר עד ${MAX_GALLERY_IMAGES} תמונות בגלריה.`, `The gallery can have up to ${MAX_GALLERY_IMAGES} images.`));
     setBusy(true);
     const added: string[] = [];
     for (const file of Array.from(files).slice(0, room)) {
@@ -69,7 +69,7 @@ export default function GallerySection({ images, headingClass, cardClass, button
           <h2 id="gallery-title" className={`${headingClass} text-4xl md:text-5xl text-gray-900 !m-0`}>{t('גלריה', 'Gallery')}</h2>
           {editable && (
             <label className={`inline-flex items-center px-5 py-2.5 font-bold text-sm text-white cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 ${buttonClass} ${busy ? 'opacity-60' : ''}`} style={{ backgroundColor: themeColor }}>
-              {busy ? 'מעלה...' : 'הוספת תמונות'}
+              {busy ? t('מעלה...', 'Uploading...') : t('הוספת תמונות', 'Add images')}
               <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
             </label>
           )}
@@ -77,7 +77,7 @@ export default function GallerySection({ images, headingClass, cardClass, button
 
         {images.length === 0 ? (
           <p className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center text-gray-500">
-            הוסיפו תמונות של העבודות, של המקום או של המוצרים (עד {MAX_GALLERY_IMAGES}). החלק הזה יופיע באתר רק אם יש בו תמונות.
+            {t(`הוסיפו תמונות של העבודות, של המקום או של המוצרים (עד ${MAX_GALLERY_IMAGES}). החלק הזה יופיע באתר רק אם יש בו תמונות.`, `Add images of your work, your place or your products (up to ${MAX_GALLERY_IMAGES}). This part shows on the site only if it has images.`)}
           </p>
         ) : (
           <ul className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4 list-none p-0 m-0">
@@ -89,9 +89,9 @@ export default function GallerySection({ images, headingClass, cardClass, button
                 </button>
                 {editable && (
                   <div className="absolute top-2 left-2 flex gap-1.5">
-                    <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label="הזזה אחורה" className="bg-white/95 text-gray-700 w-8 h-8 rounded-full shadow disabled:opacity-40">‹</button>
-                    <button type="button" onClick={() => move(i, i + 1)} disabled={i === images.length - 1} aria-label="הזזה קדימה" className="bg-white/95 text-gray-700 w-8 h-8 rounded-full shadow disabled:opacity-40">›</button>
-                    <button type="button" onClick={() => onChange?.(images.filter((_, j) => j !== i))} aria-label="מחיקת תמונה" className="bg-white/95 text-red-600 w-8 h-8 rounded-full shadow">×</button>
+                    <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={t('הזזה אחורה', 'Move back')} className="bg-white/95 text-gray-700 w-8 h-8 rounded-full shadow disabled:opacity-40">‹</button>
+                    <button type="button" onClick={() => move(i, i + 1)} disabled={i === images.length - 1} aria-label={t('הזזה קדימה', 'Move forward')} className="bg-white/95 text-gray-700 w-8 h-8 rounded-full shadow disabled:opacity-40">›</button>
+                    <button type="button" onClick={() => onChange?.(images.filter((_, j) => j !== i))} aria-label={t('מחיקת תמונה', 'Delete image')} className="bg-white/95 text-red-600 w-8 h-8 rounded-full shadow">×</button>
                   </div>
                 )}
               </li>
