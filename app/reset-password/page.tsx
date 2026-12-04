@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../utils/supabase';
-import { PASSWORD_RULE_TEXT, passwordProblem } from '../utils/password';
+import { passwordProblem, passwordRuleText } from '../utils/password';
+import { useUiT } from '../components/SiteLangContext';
 import { accountTypeOf, homeFor } from '../utils/account-type';
 import AuthShell from '../components/AuthShell';
 import PasswordField from '../components/PasswordField';
@@ -13,6 +14,7 @@ type State = 'checking' | 'ready' | 'invalid';
 
 // הדף שאליו מוביל הקישור מהמייל "שכחתי סיסמה": בוחרים סיסמה חדשה ונכנסים לחשבון.
 export default function ResetPasswordPage() {
+  const t = useUiT();
   const router = useRouter();
   const [state, setState] = useState<State>('checking');
   const [password, setPassword] = useState('');
@@ -46,9 +48,9 @@ export default function ResetPasswordPage() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const problem = passwordProblem(password);
+    const problem = passwordProblem(password, t.lang);
     if (problem) return setError(problem);
-    if (password !== confirm) return setError('שתי הסיסמאות לא זהות.');
+    if (password !== confirm) return setError(t('שתי הסיסמאות לא זהות.', 'The two passwords do not match.'));
 
     setBusy(true);
     try {
@@ -57,7 +59,7 @@ export default function ResetPasswordPage() {
       const { data: { user } } = await supabase.auth.getUser();
       router.push(homeFor(accountTypeOf(user)));
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : 'לא הצלחנו להחליף את הסיסמה. נסו שוב.');
+      setError(err instanceof Error && err.message ? err.message : t('לא הצלחנו להחליף את הסיסמה. נסו שוב.', 'We could not change the password. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -67,34 +69,34 @@ export default function ResetPasswordPage() {
     <AuthShell>
       {state === 'checking' && (
         <div>
-          <h1>בודקים את הקישור</h1>
+          <h1>{t('בודקים את הקישור', 'Checking the link')}</h1>
           <div className="auth-wait" role="status">
             <span className="ui-spin ui-spin--blue" aria-hidden="true" />
-            רגע אחד...
+            {t('רגע אחד...', 'One moment...')}
           </div>
         </div>
       )}
 
       {state === 'invalid' && (
         <div>
-          <h1>הקישור לא תקף</h1>
-          <p className="auth-sub">ייתכן שהוא פג תוקף או שכבר נעשה בו שימוש. אפשר לבקש קישור חדש.</p>
+          <h1>{t('הקישור לא תקף', 'This link is not valid')}</h1>
+          <p className="auth-sub">{t('ייתכן שהוא פג תוקף או שכבר נעשה בו שימוש. אפשר לבקש קישור חדש.', 'It may have expired or already been used. You can ask for a new link.')}</p>
           <Link href="/login" className="ui-btn ui-btn--lg ui-btn--block">
-            חזרה להתחברות
+            {t('חזרה להתחברות', 'Back to log in')}
           </Link>
         </div>
       )}
 
       {state === 'ready' && (
         <form onSubmit={save}>
-          <h1>בחרו סיסמה חדשה</h1>
-          <p className="auth-sub">אחרי השמירה תיכנסו לחשבון.</p>
+          <h1>{t('בחרו סיסמה חדשה', 'Choose a new password')}</h1>
+          <p className="auth-sub">{t('אחרי השמירה תיכנסו לחשבון.', 'After saving, you will be logged in.')}</p>
           {error && <div role="alert" className="ui-alert ui-alert--error">{error}</div>}
-          <PasswordField label="סיסמה חדשה" value={password} onChange={setPassword} autoComplete="new-password" hint={PASSWORD_RULE_TEXT} />
-          <PasswordField label="אימות סיסמה" value={confirm} onChange={setConfirm} autoComplete="new-password" />
+          <PasswordField label={t('סיסמה חדשה', 'New password')} value={password} onChange={setPassword} autoComplete="new-password" hint={passwordRuleText(t.lang)} />
+          <PasswordField label={t('אימות סיסמה', 'Confirm password')} value={confirm} onChange={setConfirm} autoComplete="new-password" />
           <button type="submit" disabled={busy} className="ui-btn ui-btn--lg ui-btn--block auth-submit">
             {busy ? <span className="ui-spin" aria-hidden="true" /> : null}
-            {busy ? 'שומר...' : 'החלפת סיסמה'}
+            {busy ? t('שומר...', 'Saving...') : t('החלפת סיסמה', 'Change password')}
           </button>
         </form>
       )}

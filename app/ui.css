@@ -719,3 +719,11 @@ html:has(.ui.auth) .consent {
 html:has(.ui.auth) .consent-ok {
   border-radius: 4px;
 }
+
+/* לוגו וכפתור עברית/English בראש דפי הכניסה */
+.auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}

@@ -8,14 +8,14 @@ export default function AccessibilityAndCookies() {
   const [highContrast, setHighContrast] = useState(false);
   const [largeText, setLargeText] = useState(false);
   const [showAccessMenu, setShowAccessMenu] = useState(false);
-  // אתר עסק באנגלית מסמן את עצמו ב-data-site-lang על <html> (SiteView)
+  // לפי השפה שעל <html>: שפת הממשק של Opnyx, או שפת אתר העסק שמוצג (SiteView מחליף אותה)
   const [en, setEn] = useState(false);
   useEffect(() => {
     const root = document.documentElement;
-    const read = () => setEn(root.getAttribute('data-site-lang') === 'en');
+    const read = () => setEn(root.getAttribute('lang') === 'en');
     read();
     const observer = new MutationObserver(read);
-    observer.observe(root, { attributes: true, attributeFilter: ['data-site-lang'] });
+    observer.observe(root, { attributes: true, attributeFilter: ['lang'] });
     return () => observer.disconnect();
   }, []);
   const t = (he: string, enText: string) => (en ? enText : he);

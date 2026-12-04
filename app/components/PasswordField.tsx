@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { useUiT } from './SiteLangContext';
 
 type Props = {
   label: string;
@@ -15,6 +16,7 @@ type Props = {
 export default function PasswordField({ label, value, onChange, autoComplete, hint, required = true }: Props) {
   const [visible, setVisible] = useState(false);
   const id = useId();
+  const t = useUiT();
 
   return (
     <div className="ui-field">
@@ -34,7 +36,7 @@ export default function PasswordField({ label, value, onChange, autoComplete, hi
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? 'הסתר סיסמה' : 'הצג סיסמה'}
+          aria-label={visible ? t('הסתר סיסמה', 'Hide password') : t('הצג סיסמה', 'Show password')}
           aria-pressed={visible}
           className="ui-eye"
         >

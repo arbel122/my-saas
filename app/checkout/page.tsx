@@ -5,11 +5,13 @@ import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import { useRouter } from "next/navigation";
 import { supabase } from "../utils/supabase";
 import "../ui.css";
+import { useUiT } from "../components/SiteLangContext";
 
 export default function CheckoutPage() {
   const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const t = useUiT();
 
   const price = "29.00";
 
@@ -35,14 +37,14 @@ export default function CheckoutPage() {
     });
 
     if (res.status === 202) {
-      setMessage("התשלום התקבל ומעובד. המנוי יופעל תוך דקות ספורות.");
+      setMessage(t("התשלום התקבל ומעובד. המנוי יופעל תוך דקות ספורות.", "Payment received and being processed. Your plan will be active within a few minutes."));
       setTimeout(() => router.push("/dashboard"), 3000);
       return;
     }
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      setMessage(data.error || "שגיאה באימות התשלום. אם חויבת, פנה אלינו.");
+      setMessage(data.error || t("שגיאה באימות התשלום. אם חויבת, פנה אלינו.", "We could not verify the payment. If you were charged, contact us."));
       return;
     }
 
@@ -50,15 +52,15 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div dir="rtl" className="ui pay">
+    <div dir={t.dir} lang={t.lang} className="ui pay">
       <div className="pay-card">
-        <h1>האתר שלך מוכן</h1>
-        <p className="pay-lead">כדי להעלות את האתר לאוויר ולפתוח אותו ללקוחות, יש להצטרף למסלול Pro.</p>
+        <h1>{t("האתר שלך מוכן", "Your site is ready")}</h1>
+        <p className="pay-lead">{t("כדי להעלות את האתר לאוויר ולפתוח אותו ללקוחות, יש להצטרף למסלול Pro.", "To put your site live and open it to customers, join the Pro plan.")}</p>
 
         <div className="pay-total">
-          <span>חיוב חודשי</span>
+          <span>{t("חיוב חודשי", "Monthly charge")}</span>
           <strong>₪{price}</strong>
-          <span>ניתן לבטל בכל עת דרך חשבון PayPal</span>
+          <span>{t("ניתן לבטל בכל עת דרך חשבון PayPal", "You can cancel any time through your PayPal account")}</span>
         </div>
 
         {message && (
@@ -85,14 +87,14 @@ export default function CheckoutPage() {
               onApprove={async (data) => {
                 if (data.subscriptionID) await activateOnServer(data.subscriptionID);
               }}
-              onError={() => setMessage("אירעה שגיאה בתשלום. נסה שוב.")}
+              onError={() => setMessage(t("אירעה שגיאה בתשלום. נסה שוב.", "The payment failed. Try again."))}
             />
           </PayPalScriptProvider>
         )}
 
         <div className="pay-back">
           <button type="button" onClick={() => router.back()} className="ui-link">
-            חזור לעריכת האתר
+            {t("חזור לעריכת האתר", "Back to editing the site")}
           </button>
         </div>
       </div>

@@ -1,7 +1,11 @@
+'use client';
+
 import Link from 'next/link';
 import Logo from './Logo';
 import '../ui.css';
 import { homeBodyFont } from '../fonts';
+import { useUiT } from './SiteLangContext';
+import LangSwitch from './LangSwitch';
 
 export function MailIcon() {
   return (
@@ -15,12 +19,16 @@ export function MailIcon() {
 // מעטפת משותפת לדפי הכניסה (התחברות, שחזור סיסמה, סיסמה חדשה): אותו ציור ירוק כמו דף הבית.
 // בדסקטופ מוצג לצד הטופס חלון הראווה עם אתר הדוגמה של המספרה, כדי שיהיה ברור מה מקבלים.
 export default function AuthShell({ children }: { children: React.ReactNode }) {
+  const t = useUiT();
   return (
-    <div dir="rtl" className={`ui auth ${homeBodyFont.variable}`}>
+    <div dir={t.dir} lang={t.lang} className={`ui auth ${homeBodyFont.variable}`}>
       <div className="auth-main">
-        <Link href="/" className="auth-logo" aria-label="Opnyx, דף הבית">
-          <Logo size={36} accent="var(--u-blue)" />
-        </Link>
+        <div className="auth-top">
+          <Link href="/" className="auth-logo" aria-label={t('Opnyx, דף הבית', 'Opnyx, home')}>
+            <Logo size={36} accent="var(--u-blue)" />
+          </Link>
+          <LangSwitch />
+        </div>
         <div className="auth-box">{children}</div>
       </div>
       <aside className="auth-panel" aria-hidden="true">
@@ -29,8 +37,8 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
           <img src="/home/salon.jpg" alt="" width={560} height={1120} />
         </span>
         <div className="auth-panel-text">
-          <h2>לכל עסק מגיע חלון ראווה</h2>
-          <p>ה-AI שלנו מתאים את העיצוב והתמונות בדיוק למקצוע שלך.</p>
+          <h2>{t('לכל עסק מגיע חלון ראווה', 'Every business deserves a shop window')}</h2>
+          <p>{t('ה-AI שלנו מתאים את העיצוב והתמונות בדיוק למקצוע שלך.', 'Our AI matches the design and photos to your exact trade.')}</p>
         </div>
       </aside>
     </div>

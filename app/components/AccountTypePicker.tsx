@@ -1,6 +1,7 @@
 'use client';
 
 import { ACCOUNT_TYPE_OPTIONS, type AccountType } from '../utils/account-type';
+import { useUiT } from './SiteLangContext';
 
 type Props = {
   value: AccountType | null;
@@ -10,10 +11,11 @@ type Props = {
 };
 
 // בחירת סוג החשבון: שלוש אפשרויות, אחת בלבד. העיצוב ב-app/ui.css.
-export default function AccountTypePicker({ value, onChange, legend = 'מי אתם?', required = true }: Props) {
+export default function AccountTypePicker({ value, onChange, legend, required = true }: Props) {
+  const t = useUiT();
   return (
     <fieldset className="ui-choices">
-      <legend className="ui-label">{legend}</legend>
+      <legend className="ui-label">{legend ?? t('מי אתם?', 'Who are you?')}</legend>
       {ACCOUNT_TYPE_OPTIONS.map((option) => (
         <label key={option.id} className={`ui-choice${value === option.id ? ' is-on' : ''}`}>
           <input
@@ -25,8 +27,8 @@ export default function AccountTypePicker({ value, onChange, legend = 'מי את
             required={required}
           />
           <span>
-            <b>{option.title}</b>
-            <span>{option.text}</span>
+            <b>{t(option.title, option.titleEn)}</b>
+            <span>{t(option.text, option.textEn)}</span>
           </span>
         </label>
       ))}

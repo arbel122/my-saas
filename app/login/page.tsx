@@ -7,10 +7,12 @@ import AuthShell, { MailIcon } from '../components/AuthShell';
 import PasswordField from '../components/PasswordField';
 import ForgotPassword from '../components/ForgotPassword';
 import AccountTypePicker from '../components/AccountTypePicker';
-import { PASSWORD_RULE_TEXT, passwordProblem } from '../utils/password';
+import { passwordProblem, passwordRuleText } from '../utils/password';
+import { useUiT } from '../components/SiteLangContext';
 import { accountTypeOf, homeFor, type AccountType } from '../utils/account-type';
 
 export default function LoginPage() {
+  const t = useUiT();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLogin, setIsLogin] = useState(true);
@@ -46,7 +48,7 @@ export default function LoginPage() {
         done = true;
         setPending(null);
         setIsLogin(true);
-        setNotice('עבר זמן רב. אם אימתם את המייל, התחברו כאן.');
+        setNotice(t('עבר זמן רב. אם אימתם את המייל, התחברו כאן.', 'It has been a while. If you verified your e-mail, log in here.'));
       }
     };
     const timer = setInterval(check, 15000);
@@ -73,9 +75,10 @@ export default function LoginPage() {
       // חזרה מקישור האימות במייל: אם נפתחה התחברות מהקישור נכנסים ישר, אחרת מבקשים להתחבר
       supabase.auth.getSession().then(({ data }) => {
         if (data.session) router.push(homeFor(accountTypeOf(data.session.user)));
-        else setNotice('האימייל אומת בהצלחה. עכשיו אפשר להתחבר.');
+        else setNotice(t('האימייל אומת בהצלחה. עכשיו אפשר להתחבר.', 'Your e-mail is verified. You can log in now.'));
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   const handleAuth = async (e: React.FormEvent) => {
@@ -93,8 +96,8 @@ export default function LoginPage() {
 
         goNext(data.user);
       } else {
-        if (!accountType) throw new Error('נא לבחור אם אתם לקוחות, בעלי עסק או שניהם.');
-        const problem = passwordProblem(password);
+        if (!accountType) throw new Error(t('נא לבחור אם אתם לקוחות, בעלי עסק או שניהם.', 'Please choose whether you are a customer, a business owner or both.'));
+        const problem = passwordProblem(password, t.lang);
         if (problem) throw new Error(problem);
 
         const { error } = await supabase.auth.signUp({
@@ -110,7 +113,7 @@ export default function LoginPage() {
         setPending({ email, password });
       }
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : 'אירעה שגיאה. אנא נסה שוב.');
+      setError(err instanceof Error && err.message ? err.message : t('אירעה שגיאה. אנא נסה שוב.', 'Something went wrong. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -126,18 +129,18 @@ export default function LoginPage() {
     return (
       <AuthShell>
         <MailIcon />
-        <h1>שלחנו לכם מייל לאימות</h1>
+        <h1>{t('שלחנו לכם מייל לאימות', 'We sent you a verification e-mail')}</h1>
         <p className="auth-sub">
-          שלחנו קישור אל <span dir="ltr" style={{ fontWeight: 700 }}>{pending.email}</span>. פתחו אותו ולחצו על הקישור, באותו דפדפן או בכל מקום אחר. אם לא הגיע, בדקו בספאם.
+          {t('שלחנו קישור אל', 'We sent a link to')} <span dir="ltr" style={{ fontWeight: 700 }}>{pending.email}</span>. {t('פתחו אותו ולחצו על הקישור, באותו דפדפן או בכל מקום אחר. אם לא הגיע, בדקו בספאם.', 'Open it and click the link, in this browser or anywhere else. If it did not arrive, check your spam folder.')}
         </p>
-        <p className="ui-hint">העמוד הזה ימשיך אוטומטית ברגע שהמייל יאומת, אין צורך לחזור ולהתחבר.</p>
+        <p className="ui-hint">{t('העמוד הזה ימשיך אוטומטית ברגע שהמייל יאומת, אין צורך לחזור ולהתחבר.', 'This page will continue on its own once the e-mail is verified. No need to come back and log in.')}</p>
         <div className="auth-wait" role="status">
           <span className="ui-spin ui-spin--blue" aria-hidden="true" />
-          ממתינים לאימות...
+          {t('ממתינים לאימות...', 'Waiting for verification...')}
         </div>
         <p className="auth-switch">
           <button type="button" onClick={() => { setPending(null); setIsLogin(true); }} className="ui-link">
-            חזרה להתחברות
+            {t('חזרה להתחברות', 'Back to log in')}
           </button>
         </p>
       </AuthShell>
@@ -146,9 +149,9 @@ export default function LoginPage() {
 
   return (
     <AuthShell>
-      <h1>{isLogin ? 'ברוכים השבים' : 'פותחים חשבון חינם'}</h1>
+      <h1>{isLogin ? t('ברוכים השבים', 'Welcome back') : t('פותחים חשבון חינם', 'Create a free account')}</h1>
       <p className="auth-sub">
-        {isLogin ? 'התחברו כדי לנהל את האתר, התורים והביקורות.' : 'בחרו מי אתם, ואפשר לשנות את זה אחר כך בהגדרות החשבון.'}
+        {isLogin ? t('התחברו כדי לנהל את האתר, התורים והביקורות.', 'Log in to manage your site, bookings and reviews.') : t('בחרו מי אתם, ואפשר לשנות את זה אחר כך בהגדרות החשבון.', 'Choose who you are. You can change it later in your account settings.')}
       </p>
 
       {notice && <div role="status" className="ui-alert ui-alert--good">{notice}</div>}
@@ -158,7 +161,7 @@ export default function LoginPage() {
         {!isLogin && <AccountTypePicker value={accountType} onChange={setAccountType} />}
 
         <div className="ui-field">
-          <label htmlFor="login-email" className="ui-label">כתובת אימייל</label>
+          <label htmlFor="login-email" className="ui-label">{t('כתובת אימייל', 'E-mail address')}</label>
           <input
             id="login-email"
             type="email"
@@ -173,28 +176,28 @@ export default function LoginPage() {
         </div>
 
         <PasswordField
-          label="סיסמה"
+          label={t('סיסמה', 'Password')}
           value={password}
           onChange={setPassword}
           autoComplete={isLogin ? 'current-password' : 'new-password'}
-          hint={isLogin ? undefined : PASSWORD_RULE_TEXT}
+          hint={isLogin ? undefined : passwordRuleText(t.lang)}
         />
         {isLogin && (
           <div className="auth-aux">
             <button type="button" onClick={() => { setError(''); setForgot(true); }} className="ui-link">
-              שכחתי סיסמה
+              {t('שכחתי סיסמה', 'Forgot password')}
             </button>
           </div>
         )}
 
         <button type="submit" disabled={loading} className="ui-btn ui-btn--lg ui-btn--block auth-submit">
           {loading ? <span className="ui-spin" aria-hidden="true" /> : null}
-          {isLogin ? 'היכנס לחשבון' : 'צור חשבון חדש'}
+          {isLogin ? t('היכנס לחשבון', 'Log in') : t('צור חשבון חדש', 'Create account')}
         </button>
       </form>
 
       <p className="auth-switch">
-        {isLogin ? 'עדיין אין לך חשבון?' : 'כבר יש לך חשבון?'}
+        {isLogin ? t('עדיין אין לך חשבון?', 'No account yet?') : t('כבר יש לך חשבון?', 'Already have an account?')}
         <button
           type="button"
           onClick={() => {
@@ -203,7 +206,7 @@ export default function LoginPage() {
           }}
           className="ui-link"
         >
-          {isLogin ? 'הרשם עכשיו' : 'התחבר כאן'}
+          {isLogin ? t('הרשם עכשיו', 'Sign up now') : t('התחבר כאן', 'Log in here')}
         </button>
       </p>
     </AuthShell>

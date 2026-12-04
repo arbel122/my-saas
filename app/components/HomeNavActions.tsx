@@ -5,9 +5,11 @@ import Link from 'next/link';
 import { supabase } from '@/app/utils/supabase';
 import { getAuthHeader } from '@/app/utils/auth-client';
 import { accountTypeOf, isCustomer, isOwner, type AccountType } from '@/app/utils/account-type';
+import { useUiT } from './SiteLangContext';
 
 // כפתורי הניווט בדף הבית: משתמש שמחובר רואה כפתור לפי סוג החשבון שלו (לקוח, בעל עסק או שניהם), אורח רואה הרשמה והתחברות.
 export default function HomeNavActions() {
+  const t = useUiT();
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [isStaff, setIsStaff] = useState(false);
   const [type, setType] = useState<AccountType>('both');
@@ -36,11 +38,11 @@ export default function HomeNavActions() {
     return (
       <div className="home-nav-actions">
         <Link href="/account" className="home-nav-link home-nav-link--hide">
-          הגדרות חשבון
+          {t('הגדרות חשבון', 'Account settings')}
         </Link>
         {isStaff && (
           <Link href="/staff" className="home-nav-link home-nav-link--hide">
-            היומן שלי כמטפל
+            {t('היומן שלי כמטפל', 'My staff calendar')}
           </Link>
         )}
         {isCustomer(type) && (
@@ -48,7 +50,7 @@ export default function HomeNavActions() {
             href="/my-appointments"
             className={isOwner(type) ? 'home-nav-link' : 'home-btn'}
           >
-            התורים שלי
+            {t('התורים שלי', 'My appointments')}
           </Link>
         )}
         {isOwner(type) && (
@@ -56,7 +58,7 @@ export default function HomeNavActions() {
             href="/dashboard"
             className="home-btn"
           >
-            לדשבורד שלי
+            {t('לדשבורד שלי', 'My dashboard')}
           </Link>
         )}
       </div>
@@ -69,13 +71,13 @@ export default function HomeNavActions() {
         href="/login?mode=signup"
         className="home-btn"
       >
-        הרשמה בחינם
+        {t('הרשמה בחינם', 'Sign up free')}
       </Link>
       <Link
         href="/login"
         className="home-nav-link home-nav-link--hide"
       >
-        התחברות
+        {t('התחברות', 'Log in')}
       </Link>
     </div>
   );
