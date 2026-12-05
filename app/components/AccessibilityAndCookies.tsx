@@ -38,11 +38,13 @@ export default function AccessibilityAndCookies() {
       {/* === באנר קוקיז === */}
       {showCookieBanner && (
         <div className="consent-bar" dir={dir} role="region" aria-label={t('הודעת עוגיות', 'Cookie notice')}>
+          {/* רק עוגיות הכרחיות (התחברות, שפה, הגדרות). אין עוגיות פרסום או מעקב, ולכן אין מה לסרב לו */}
           <p>
-            {t('אתר זה משתמש בעוגיות (Cookies) ובזיכרון מקומי כדי להבטיח את חווית המשתמש הטובה ביותר, ניתוח תנועה ושמירת הגדרות.', 'This site uses cookies and local storage for the best experience, traffic analysis and saving your settings.')}
+            {t('האתר משתמש רק בעוגיות (Cookies) ובזיכרון מקומי הכרחיים: להתחברות, לשמירת השפה וההגדרות. אין באתר עוגיות פרסום או מעקב. ', 'This site uses only necessary cookies and local storage: for signing in and saving your language and settings. There are no advertising or tracking cookies. ')}
+            <a href="/privacy">{t('מדיניות הפרטיות', 'Privacy policy')}</a>
           </p>
           <button type="button" onClick={acceptCookies} className="consent-ok">
-            {t('אני מאשר/ת', 'I agree')}
+            {t('הבנתי', 'OK')}
           </button>
         </div>
       )}

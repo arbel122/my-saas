@@ -488,7 +488,8 @@ export default function SiteView({ siteData: rawSiteData, siteId, isPreview = fa
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           <Link href="/privacy" className="underline hover:text-gray-800 py-1">{t('מדיניות פרטיות', 'Privacy policy')}</Link>
           <Link href="/terms" className="underline hover:text-gray-800 py-1">{t('תקנון', 'Terms')}</Link>
-          <Link href="/accessibility" className="underline hover:text-gray-800 py-1">{t('הצהרת נגישות', 'Accessibility')}</Link>
+          {/* באתר שפורסם: הצהרת הנגישות של העסק עצמו (עם הטלפון והנגישות הפיזית שלו) */}
+          <Link href={typeof rawSiteData?.slug === 'string' && rawSiteData.slug && !demo && !isPreview ? `/b/${encodeURIComponent(rawSiteData.slug)}/accessibility` : '/accessibility'} className="underline hover:text-gray-800 py-1">{t('הצהרת נגישות', 'Accessibility')}</Link>
           <span>{t('נבנה ב-', 'Built with ')}<Link href="/" className="underline hover:text-gray-800">Opnyx</Link></span>
         </div>
       </footer>

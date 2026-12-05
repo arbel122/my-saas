@@ -114,6 +114,11 @@ export async function POST(req: Request) {
     // התרגום לשפה השנייה (כפתור עברית/English באתר): נשמר רק בצורה תקינה ובשפה אחרת מהראשית
     if (content.translation !== undefined && !translationOf(content)) delete content.translation;
     if (content.hideLangSwitch !== undefined && typeof content.hideLangSwitch !== 'boolean') delete content.hideLangSwitch;
+    // נגישות פיזית בעסק (מוצג בהצהרת הנגישות של האתר)
+    if (content.accessibilityNote !== undefined) {
+      if (typeof content.accessibilityNote === 'string') content.accessibilityNote = content.accessibilityNote.slice(0, 600);
+      else delete content.accessibilityNote;
+    }
 
     // שעות פעילות, סגירות ושינויים חד-פעמיים: נשמרים רק ערכים תקינים, ובכמות מוגבלת
     if (content.schedule !== undefined) content.schedule = getSchedule(content);
