@@ -71,6 +71,15 @@ export default function BookingModal({
   }, [siteId]);
   const serviceStaff = staff.filter((m) => m.services.includes(service));
 
+  // מקש Esc סוגר את החלון (חוץ מבזמן שליחה, כדי שהתור לא ייקבע "מאחורי הגב")
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose, isSubmitting]);
+
   const today = israelNow().date;
 
   // קביעת תור דורשת חשבון לקוח: כך התור נשמר ב"התורים שלי" בכל מכשיר

@@ -5,6 +5,7 @@ import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import { useRouter } from "next/navigation";
 import { supabase } from "../utils/supabase";
 import "../ui.css";
+import { homeBodyFont } from '../fonts';
 import { useUiT } from "../components/SiteLangContext";
 
 export default function CheckoutPage() {
@@ -52,7 +53,7 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div dir={t.dir} lang={t.lang} className="ui pay">
+    <div dir={t.dir} lang={t.lang} className={`ui green pay ${homeBodyFont.variable}`}>
       <div className="pay-card">
         <h1>{t("האתר שלך מוכן", "Your site is ready")}</h1>
         <p className="pay-lead">{t("כדי להעלות את האתר לאוויר ולפתוח אותו ללקוחות, יש להצטרף למסלול Pro.", "To put your site live and open it to customers, join the Pro plan.")}</p>

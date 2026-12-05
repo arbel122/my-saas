@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import '../ui.css';
+import { homeBodyFont } from '../fonts';
 import { useUiT } from '../components/SiteLangContext';
 import LangSwitch from '../components/LangSwitch';
 
@@ -67,7 +68,7 @@ export default function PricingPage() {
   };
 
   return (
-    <div dir={t.dir} lang={t.lang} className="ui price">
+    <div dir={t.dir} lang={t.lang} className={`ui green price ${homeBodyFont.variable}`}>
       <div className="price-wrap">
         <nav className="price-top" aria-label={t('ניווט', 'Navigation')} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <button type="button" onClick={() => router.push('/dashboard')} className="ui-link">

@@ -8,6 +8,7 @@ import { accountTypeOf, isCustomer, isOwner, type AccountType } from '../utils/a
 import Logo from '../components/Logo';
 import AccountTypePicker from '../components/AccountTypePicker';
 import '../ui.css';
+import { homeBodyFont } from '../fonts';
 import { useUiT } from '../components/SiteLangContext';
 import LangSwitch from '../components/LangSwitch';
 
@@ -59,11 +60,11 @@ export default function AccountPage() {
   };
 
   return (
-    <div dir={t.dir} lang={t.lang} className="ui acct">
+    <div dir={t.dir} lang={t.lang} className={`ui green acct ${homeBodyFont.variable}`}>
       <div className="price-wrap">
         <nav className="price-top" aria-label={t('ניווט', 'Navigation')}>
           <Link href="/" aria-label={t('Opnyx, דף הבית', 'Opnyx, home')} style={{ textDecoration: 'none' }}>
-            <Logo size={36} />
+            <Logo size={36} accent="var(--u-blue)" />
           </Link>
         </nav>
 
