@@ -230,9 +230,9 @@ export default function SiteView({ siteData: rawSiteData, siteId, isPreview = fa
       <header className={fullHero
         ? 'absolute inset-x-0 top-0 z-[100] py-4 px-5 md:px-10 flex justify-between items-center bg-gradient-to-b from-black/65 to-transparent'
         : 'bg-white/95 backdrop-blur border-b border-gray-200 py-3.5 px-5 md:px-8 flex justify-between items-center sticky top-0 z-[100]'}>
-        <h1 className={`${look.heading} !text-lg md:!text-2xl leading-tight ${fullHero ? '!text-white' : 'text-gray-900'}`}>{siteData.businessName || t('שם העסק', 'Business name')}</h1>
+        <h1 className={`${look.heading} min-w-0 !text-lg md:!text-2xl leading-tight ${fullHero ? '!text-white' : 'text-gray-900'}`}>{siteData.businessName || t('שם העסק', 'Business name')}</h1>
 
-        <div className="flex items-center gap-1 md:gap-3">
+        <div className="flex shrink-0 items-center gap-1 md:gap-3">
           {hasLangSwitch && (
             <button
               type="button"
@@ -241,13 +241,13 @@ export default function SiteView({ siteData: rawSiteData, siteId, isPreview = fa
               aria-busy={translating}
               lang={lang === 'he' ? 'en' : 'he'}
               aria-label={lang === 'he' ? 'Switch to English' : 'מעבר לעברית'}
-              className={`text-xs md:text-sm font-bold px-3 py-1.5 rounded-full border transition-colors ${fullHero ? 'border-white/50 text-white hover:bg-white/15' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}
+              className={`whitespace-nowrap text-xs md:text-sm font-bold px-3 py-2 rounded-full border transition-colors ${fullHero ? 'border-white/50 text-white hover:bg-white/15' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}
             >
               {translating ? (lang === 'he' ? 'Translating...' : 'מתרגם...') : lang === 'he' ? 'English' : 'עברית'}
             </button>
           )}
           {bookingEnabled && (
-            <button onClick={openMyAppointmentsModal} className={`text-sm font-medium px-3 py-2.5 transition-colors ${fullHero ? 'text-white/85 hover:text-white' : 'text-gray-600 hover:text-gray-900'}`}>
+            <button onClick={openMyAppointmentsModal} className={`whitespace-nowrap text-sm font-medium px-2 md:px-3 py-2.5 transition-colors ${fullHero ? 'text-white/85 hover:text-white' : 'text-gray-600 hover:text-gray-900'}`}>
               {t('התורים שלי', 'My appointments')}
             </button>
           )}
@@ -256,7 +256,8 @@ export default function SiteView({ siteData: rawSiteData, siteId, isPreview = fa
               <CalendarIcon className="w-4 h-4" /> {t('קביעת תור', 'Book now')}
             </button>
           )}
-          <button onClick={scrollToContact} className={`px-5 py-2.5 font-bold text-sm border ${fullHero ? 'border-white/60 text-white hover:bg-white/10' : 'border-gray-300 text-gray-800 hover:bg-gray-50'} ${look.button}`}>
+          {/* בטלפון יש "דברו איתנו" בפתיחה ופס פעולות בתחתית, אז כאן אין מקום לכפתור הזה */}
+          <button onClick={scrollToContact} className={`hidden md:inline-flex whitespace-nowrap px-5 py-2.5 font-bold text-sm border ${fullHero ? 'border-white/60 text-white hover:bg-white/10' : 'border-gray-300 text-gray-800 hover:bg-gray-50'} ${look.button}`}>
             {t('צור קשר', 'Contact')}
           </button>
         </div>
@@ -496,7 +497,7 @@ export default function SiteView({ siteData: rawSiteData, siteId, isPreview = fa
 
       {/* -------------------- סרגל פעולה צמוד בנייד -------------------- */}
       {(bookingEnabled || waLink) && (
-        <div className="md:hidden fixed bottom-0 inset-x-0 z-[150] bg-white/95 backdrop-blur border-t border-gray-200 p-3 flex gap-3">
+        <div className="site-mobile-bar md:hidden fixed bottom-0 inset-x-0 z-[150] bg-white/95 backdrop-blur border-t border-gray-200 p-3 flex gap-3">
           {bookingEnabled && (
             <button onClick={() => openBookingModal()} className={`flex-1 py-3 font-bold text-white flex items-center justify-center gap-2 ${look.button}`} style={{ backgroundColor: theme }}>
               <CalendarIcon className="w-4 h-4" /> {t('קביעת תור', 'Book now')}

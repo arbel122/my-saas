@@ -40,7 +40,7 @@ export default function AccessibilityAndCookies() {
         <div className="consent-bar" dir={dir} role="region" aria-label={t('הודעת עוגיות', 'Cookie notice')}>
           {/* רק עוגיות הכרחיות (התחברות, שפה, הגדרות). אין עוגיות פרסום או מעקב, ולכן אין מה לסרב לו */}
           <p>
-            {t('האתר משתמש רק בעוגיות (Cookies) ובזיכרון מקומי הכרחיים: להתחברות, לשמירת השפה וההגדרות. אין באתר עוגיות פרסום או מעקב. ', 'This site uses only necessary cookies and local storage: for signing in and saving your language and settings. There are no advertising or tracking cookies. ')}
+            {t('רק עוגיות (Cookies) הכרחיות: התחברות, שפה והגדרות. בלי פרסום ובלי מעקב. ', 'Only necessary cookies: sign-in, language and settings. No ads, no tracking. ')}
             <a href="/privacy">{t('מדיניות הפרטיות', 'Privacy policy')}</a>
           </p>
           <button type="button" onClick={acceptCookies} className="consent-ok">

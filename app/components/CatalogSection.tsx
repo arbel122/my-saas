@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSiteT } from './SiteLangContext';
 
 export type CatalogItem = { name: string; description?: string; price?: string; image?: string };
@@ -32,9 +32,17 @@ function whatsappNumber(phone?: string) {
 // תצוגת הקטגוריות באתר הציבורי: כפתור לכל קטגוריה שפותח את רשימת המוצרים.
 export default function CatalogSection({ catalog, themeColor = '#2563eb', phone, businessName, title, contextName, headingClass = '', cardClass = 'rounded-2xl', buttonClass = 'rounded-full', background, onWhatsapp }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
+  // מקש Esc סוגר את חלון הקטגוריה
+  useEffect(() => {
+    if (openId === null) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenId(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [openId]);
   const t = useSiteT();
   const heading = title || t('מה אנחנו מוכרים', 'What we sell');
-  const categories = (catalog ?? []).filter((c) => c.name && c.items?.length > 0);
+  // קטגוריה בלי מזהה (תוכן ישן) מקבלת מזהה לפי המקום שלה, כדי שאפשר יהיה לפתוח אותה
+  const categories = (catalog ?? []).filter((c) => c.name && c.items?.length > 0).map((c, i) => ({ ...c, id: c.id || `cat-${i}` }));
   if (categories.length === 0) return null;
 
   const active = categories.find((c) => c.id === openId);

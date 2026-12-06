@@ -80,6 +80,12 @@
   inset-inline-start: 1.5rem;
   z-index: 150;
 }
+/* בטלפון, באתר עסק עם פס הפעולות בתחתית (קביעת תור / וואטסאפ): הכפתור עולה מעל הפס ולא מכסה אותו */
+@media (max-width: 767px) {
+  body:has(.site-mobile-bar) .consent-access {
+    bottom: 5.5rem;
+  }
+}
 .consent-fab {
   display: flex;
   align-items: center;

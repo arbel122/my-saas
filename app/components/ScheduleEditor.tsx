@@ -18,7 +18,8 @@ type Props = {
 type Row = { active: boolean; open: string; close: string };
 
 const showDate = (date: string) => date.split('-').reverse().join('/');
-const timeInput = 'w-full bg-white border border-blue-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-40 disabled:bg-gray-50';
+// min-w-0: בלי זה שדה השעה לא מתכווץ, ובטלפון שעת הסגירה נחתכת בקצה המסך
+const timeInput = 'w-full min-w-0 bg-white border border-blue-200 rounded-xl px-2 sm:px-3 py-2.5 text-center max-sm:[&::-webkit-calendar-picker-indicator]:hidden outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-40 disabled:bg-gray-50';
 
 export default function ScheduleEditor({ schedule, closures, overrides, onSave, onClose }: Props) {
   const t = useUiT();
@@ -96,7 +97,7 @@ export default function ScheduleEditor({ schedule, closures, overrides, onSave, 
     onSave({ days: active.map((r) => r.d), open, close, ...(Object.keys(perDay).length ? { perDay } : {}) }, list, changes);
   };
 
-  const dateInput = 'w-full bg-white border rounded-xl px-3 py-2.5 outline-none focus:ring-2';
+  const dateInput = 'w-full min-w-0 bg-white border rounded-xl px-3 py-2.5 outline-none focus:ring-2';
 
   return (
     <div className="fixed inset-0 z-[500] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" dir={t.dir}>
@@ -112,12 +113,12 @@ export default function ScheduleEditor({ schedule, closures, overrides, onSave, 
             <p className="text-xs text-gray-600">{t('לכל יום אפשר שעת פתיחה ושעת סגירה משלו. יום שלא מסומן סגור.', 'Each day can have its own opening and closing time. An unticked day is closed.')}</p>
             <div className="space-y-2">
               {rows.map((row, d) => (
-                <div key={d} className="flex items-center gap-2">
+                <div key={d} className="flex items-center gap-1.5 sm:gap-2">
                   <button
                     type="button"
                     aria-pressed={row.active}
                     onClick={() => setRow(d, { active: !row.active })}
-                    className={`w-20 shrink-0 py-2 rounded-xl text-sm font-bold border-2 transition-all ${row.active ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-500 border-gray-200'}`}
+                    className={`w-16 sm:w-20 shrink-0 py-2 rounded-xl text-sm font-bold border-2 transition-all ${row.active ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-500 border-gray-200'}`}
                   >
                     {DAY_LABELS[d]}
                   </button>
@@ -132,7 +133,8 @@ export default function ScheduleEditor({ schedule, closures, overrides, onSave, 
 
           <div className="bg-orange-50/50 p-5 rounded-2xl border border-orange-100 space-y-4">
             <p className="text-sm font-bold text-orange-900">{t('חופשה או סגירה', 'Vacation or closure')}</p>
-            <div className="flex gap-3">
+            {/* בטלפון התאריכים אחד מתחת לשני, כדי שהתאריך לא ייחתך */}
+            <div className="flex flex-col sm:flex-row gap-3">
               <div className="flex-1 min-w-0">
                 <label htmlFor="c-date" className="block text-xs font-bold text-gray-600 mb-1">{t('מתאריך', 'From date')}</label>
                 <input id="c-date" type="date" min={today} value={cDate} onChange={(e) => setCDate(e.target.value)} className={`${dateInput} border-orange-200 focus:ring-orange-500`} />

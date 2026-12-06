@@ -47,3 +47,10 @@ body {
     @apply py-16 md:py-24;
   }
 }
+/* בטלפון: שדה קלט עם טקסט קטן מ-16px גורם לאייפון להגדיל את כל המסך כשנוגעים בו.
+   לכן בטלפון כל שדה עם טקסט קטן מקבל 16px (במחשב נשאר הגודל המקורי). */
+@media (max-width: 767px) {
+  :is(input, textarea, select):is(.text-xs, .text-sm, .text-\[11px\], .text-\[12px\], .text-\[13px\], .text-\[14px\], .text-\[15px\]) {
+    font-size: 16px;
+  }
+}

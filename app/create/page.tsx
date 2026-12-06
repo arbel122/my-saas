@@ -740,7 +740,7 @@ export default function CreatePage() {
                       {newStoryImages.map((img, idx) => (
                         <div key={idx} className="relative w-24 h-24 flex-shrink-0 rounded-xl overflow-hidden border border-gray-200 shadow-sm group">
                           <img src={img} className="w-full h-full object-cover" />
-                          <button onClick={() => removeSelectedImage(idx)} className="absolute top-1 right-1 bg-red-500/90 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">&times;</button>
+                          <button onClick={() => removeSelectedImage(idx)} className="absolute top-1 right-1 bg-red-500/90 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs [@media(hover:hover)]:opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">&times;</button>
                         </div>
                       ))}
                     </div>
@@ -839,7 +839,8 @@ export default function CreatePage() {
             </button>
             <button onClick={() => setShowSettings(!showSettings)} className="bg-gray-50 p-2.5 rounded-full border border-gray-200 hover:bg-gray-100 hover:scale-105 transition-all text-xl shadow-sm text-gray-700" aria-label={t('הגדרות האתר', 'Site settings')}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg></button>
             {showSettings && (
-              <div dir={t.dir} className="absolute top-14 end-0 bg-white border border-gray-100 shadow-2xl rounded-2xl w-64 overflow-hidden flex flex-col z-[100] animate-in slide-in-from-top-2">
+              // בטלפון התפריט ברוחב המסך (אחרת הוא נחתך בצד), ובמחשב הוא נפתח מתחת לכפתור
+              <div dir={t.dir} className="fixed inset-x-3 top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto md:max-h-none md:absolute md:inset-x-auto md:top-14 md:end-0 md:w-64 bg-white border border-gray-100 shadow-2xl rounded-2xl overflow-x-hidden flex flex-col z-[100] animate-in slide-in-from-top-2">
                 {!siteData.saleBannerActive && (
                   <button className="px-5 py-4 text-start hover:bg-orange-50 text-orange-600 font-bold flex justify-between items-center transition-colors border-b border-gray-50" onClick={() => { setIsSaleModalOpen(true); setShowSettings(false); }}>
                     <span>{t('הפעל סייל/מבצע', 'Start a sale')}</span>
@@ -1150,8 +1151,8 @@ export default function CreatePage() {
         {/* === שירותים ומחירון === */}
         {siteData.showServices !== false && (
 <div className="py-16 md:py-28 px-4 bg-white border-t border-gray-100">
-          <div className="site-services max-w-6xl mx-auto grid md:grid-cols-12 gap-10 md:gap-16 items-start">
-            <div className="site-services-head md:col-span-4 md:sticky md:top-28">
+          <div className="site-services max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-16 items-start">
+            <div className="site-services-head min-w-0 md:col-span-4 md:sticky md:top-28">
               <h2 className={`${look.heading} text-4xl md:text-5xl text-gray-900 !mt-0 !mb-8`}>{s('השירותים והמחירון', 'Services and prices')}</h2>
               <div className="flex flex-col gap-3">
                 <button onClick={() => setShowServiceWizard(true)} className="bg-blue-50 border-2 border-blue-200 text-blue-700 hover:bg-blue-100 font-bold py-3.5 px-6 rounded-full transition-colors text-sm">
@@ -1163,7 +1164,7 @@ export default function CreatePage() {
               </div>
             </div>
 
-            <ul className="site-services-list md:col-span-8 divide-y divide-gray-200 border-y border-gray-200">
+            <ul className="site-services-list min-w-0 md:col-span-8 divide-y divide-gray-200 border-y border-gray-200">
               {siteData.services?.map((service: any, index: number) => {
                 const isServiceOnSale = siteData.saleBannerActive && siteData.saleConfig?.serviceIndex === index;
 
@@ -1176,7 +1177,7 @@ export default function CreatePage() {
                         <img src={service.image} alt={service.name} className="w-full h-full object-cover" />
                       )}
                       {isEditing && (
-                        <div className={`absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-1 text-center ${service.image ? 'opacity-0 group-hover:opacity-100 bg-black/40 transition-opacity' : ''}`}>
+                        <div className={`absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-1 text-center ${service.image ? '[@media(hover:hover)]:opacity-0 group-hover:opacity-100 bg-black/40 transition-opacity' : ''}`}>
                           <label className="bg-white text-gray-800 hover:bg-gray-100 text-[11px] font-bold px-2.5 py-1.5 rounded-full shadow cursor-pointer flex items-center gap-1">
                             <ImageIcon className="w-3.5 h-3.5" />
                             {uploadingKey === `service-${index}` ? t('מעלה...', 'Uploading...') : service.image ? t('החלפה', 'Replace') : t('הוספת תמונה', 'Add image')}
@@ -1199,22 +1200,22 @@ export default function CreatePage() {
                           </span>
                         ) : (
                           <input
-                            className="w-28 md:w-32 shrink-0 bg-transparent outline-none rounded-lg p-1 text-xl md:text-2xl font-extrabold text-left hover:bg-gray-50 focus:bg-gray-50 cursor-text transition-colors"
+                            className="w-24 md:w-32 shrink-0 bg-transparent outline-none rounded-lg p-1 text-xl md:text-2xl font-extrabold text-left hover:bg-gray-50 focus:bg-gray-50 cursor-text transition-colors"
                             style={{ color: accentText }}
                             value={service.price}
                             onChange={(e) => updateService(index, 'price', e.target.value)}
                           />
                         )}
                       </div>
-                      <textarea className="mt-1 text-gray-600 w-full bg-transparent outline-none rounded-lg p-1 -mr-1 text-[15px] md:text-base resize-none hover:bg-gray-50 focus:bg-gray-50 cursor-text transition-colors leading-relaxed" value={service.description} onChange={(e) => updateService(index, 'description', e.target.value)} rows={2} />
+                      <textarea className="mt-1 text-gray-600 w-full bg-transparent outline-none rounded-lg p-1 -mr-1 text-base resize-none hover:bg-gray-50 focus:bg-gray-50 cursor-text transition-colors leading-relaxed" value={service.description} onChange={(e) => updateService(index, 'description', e.target.value)} rows={2} />
                       <div className={`${siteData.bookingEnabled === false ? 'hidden' : 'flex'} items-center gap-1.5 text-sm text-gray-500 mt-2`}>
                         <ClockIcon className="w-4 h-4" />
-                        <input className="bg-transparent outline-none w-28 text-gray-600 hover:bg-gray-50 focus:bg-gray-50 cursor-text rounded px-1 transition-colors" value={service.duration || s('60 דקות', '60 minutes')} onChange={(e) => updateService(index, 'duration', e.target.value)} />
+                        <input className="bg-transparent outline-none w-28 text-base md:text-sm text-gray-600 hover:bg-gray-50 focus:bg-gray-50 cursor-text rounded px-1 transition-colors" value={service.duration || s('60 דקות', '60 minutes')} onChange={(e) => updateService(index, 'duration', e.target.value)} />
                       </div>
                     </div>
 
                     {isEditing && (
-                      <div className="absolute top-2 left-0 flex gap-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                      <div className="absolute top-2 left-0 flex gap-1.5 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                         {index > 0 && <button onClick={() => moveService(index, 'up')} aria-label={t('העבר למעלה', 'Move up')} className="bg-gray-100 text-gray-600 w-8 h-8 rounded-full hover:bg-gray-200">↑</button>}
                         {index < siteData.services.length - 1 && <button onClick={() => moveService(index, 'down')} aria-label={t('העבר למטה', 'Move down')} className="bg-gray-100 text-gray-600 w-8 h-8 rounded-full hover:bg-gray-200">↓</button>}
                         <button onClick={() => removeService(index)} aria-label={t('מחיקת שירות', 'Delete service')} className="bg-red-50 text-red-500 w-8 h-8 rounded-full hover:bg-red-500 hover:text-white">×</button>
@@ -1295,7 +1296,8 @@ export default function CreatePage() {
             href={getWhatsappLink()}
             target="_blank"
             rel="noopener noreferrer"
-            className="fixed bottom-6 end-6 bg-[#25D366] text-white w-16 h-16 rounded-full flex items-center justify-center shadow-2xl hover:scale-110 transition-all z-[300]"
+            // כפתור הנגישות יושב בצד ההתחלה של שפת הממשק, ולכן הוואטסאפ תמיד בצד השני (גם כשתצוגת האתר באנגלית)
+            className={`fixed bottom-6 ${t.dir === 'rtl' ? 'left-6' : 'right-6'} bg-[#25D366] text-white w-16 h-16 rounded-full flex items-center justify-center shadow-2xl hover:scale-110 transition-all z-[60]`}
             title={s('דברו איתנו בוואטסאפ', 'Message us on WhatsApp')}
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" fill="currentColor" viewBox="0 0 16 16">

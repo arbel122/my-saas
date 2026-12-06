@@ -40,6 +40,8 @@ export default function CatalogEditor({ catalog, onChange, themeColor = '#2563eb
   const [step, setStep] = useState<Step>('closed');
   const [draft, setDraft] = useState<CatalogCategory>({ id: '', name: '', items: [] });
   const [isNew, setIsNew] = useState(true);
+  // מיקום הקטגוריה שבעריכה: לפי מיקום ולא לפי id, כי לקטגוריות שנבנו בטופס הפתיחה לפעמים אין id
+  const [editIndex, setEditIndex] = useState(-1);
   const [questions, setQuestions] = useState<string[]>([]);
   const [answers, setAnswers] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -57,9 +59,10 @@ export default function CatalogEditor({ catalog, onChange, themeColor = '#2563eb
     setStep('name');
   };
 
-  const editExisting = (category: CatalogCategory) => {
+  const editExisting = (category: CatalogCategory, index: number) => {
     setDraft({ ...category, items: category.items.map((i) => ({ ...i })) });
     setIsNew(false);
+    setEditIndex(index);
     setError('');
 
     // קטגוריה ריקה (נוצרה בטופס הפתיחה): ישר לשאלות ה-AI, כדי שיבנה את המוצרים
@@ -128,13 +131,13 @@ export default function CatalogEditor({ catalog, onChange, themeColor = '#2563eb
     if (!draft.name.trim()) return setError(t('נא לכתוב שם לקטגוריה.', 'Please write a name for the category.'));
     if (items.length === 0) return setError(t('צריך לפחות מוצר אחד בקטגוריה.', 'A category needs at least one product.'));
     const category = { ...draft, name: draft.name.trim(), items, id: draft.id || `cat-${Date.now()}` };
-    onChange(isNew ? [...catalog, category] : catalog.map((c) => (c.id === category.id ? category : c)));
+    onChange(isNew ? [...catalog, category] : catalog.map((c, i) => (i === editIndex ? category : c)));
     close();
   };
 
   const remove = () => {
     if (!confirm(t(`למחוק את הקטגוריה "${draft.name}"?`, `Delete the category "${draft.name}"?`))) return;
-    onChange(catalog.filter((c) => c.id !== draft.id));
+    onChange(catalog.filter((_, i) => i !== editIndex));
     close();
   };
 
@@ -145,10 +148,10 @@ export default function CatalogEditor({ catalog, onChange, themeColor = '#2563eb
         <p className="text-gray-500 mb-8 text-sm">{intro}</p>
 
         <div className="flex flex-wrap justify-center gap-3">
-          {catalog.map((c) => (
+          {catalog.map((c, i) => (
             <button
-              key={c.id}
-              onClick={() => editExisting(c)}
+              key={c.id || `cat-${i}`}
+              onClick={() => editExisting(c, i)}
               className="px-6 py-3 rounded-full font-bold text-white shadow-md hover:shadow-xl transition-all"
               style={{ backgroundColor: themeColor }}
               title={t('לחצו לעריכה', 'Click to edit')}
