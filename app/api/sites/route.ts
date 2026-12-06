@@ -102,6 +102,22 @@ export async function POST(req: Request) {
         : [];
     }
 
+    // סטוריז (מוצגים באתר הציבורי): עד 12 קבוצות, שם עד 40 תווים, עד 20 תמונות בכל אחת, ורק תמונות מהאחסון שלנו
+    if (content.stories !== undefined) {
+      content.stories = (Array.isArray(content.stories) ? content.stories : [])
+        .map((g: unknown) => {
+          const group = (g ?? {}) as { title?: unknown; images?: unknown };
+          return {
+            title: typeof group.title === 'string' ? group.title.trim().slice(0, 40) : '',
+            images: (Array.isArray(group.images) ? group.images : [])
+              .filter((src: unknown): src is string => typeof src === 'string' && src.startsWith(imagePrefix) && src.length < 500)
+              .slice(0, 20),
+          };
+        })
+        .filter((g: { images: string[] }) => g.images.length > 0)
+        .slice(0, 12);
+    }
+
     // עיצוב שבעל העסק בחר: רק ערכים מוכרים, וצבע בפורמט #rrggbb
     if (content.stylePreset !== undefined && !isStylePreset(content.stylePreset)) delete content.stylePreset;
     if (content.headingFont !== undefined && !isHeadingFont(content.headingFont)) delete content.headingFont;

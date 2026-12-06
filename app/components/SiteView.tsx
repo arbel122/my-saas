@@ -6,6 +6,7 @@ import ReviewsSection from './ReviewsSection';
 import BookingModal from './BookingModal';
 import CatalogSection from './CatalogSection';
 import GallerySection from './GallerySection';
+import StoriesSection, { cleanStories } from './StoriesSection';
 import MyAppointmentsModal from './MyAppointmentsModal';
 import '../site.css';
 import { CalendarIcon, ClockIcon, PhoneIcon, PinIcon, WhatsappIcon } from './SiteIcons';
@@ -318,6 +319,9 @@ export default function SiteView({ siteData: rawSiteData, siteId, isPreview = fa
       </div>
       )}
       </div>
+
+      {/* -------------------- סטוריז -------------------- */}
+      <StoriesSection stories={cleanStories(siteData.stories)} themeColor={theme} />
 
       {/* -------------------- על העסק -------------------- */}
       <section className="py-14 md:py-20 px-4" style={{ backgroundColor: tint }}>
