@@ -100,7 +100,7 @@ export default function LoginPage() {
         const problem = passwordProblem(password, t.lang);
         if (problem) throw new Error(problem);
 
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -110,14 +110,43 @@ export default function LoginPage() {
         });
         if (error) throw error;
 
+        // כבר יש חשבון מאומת עם המייל הזה: Supabase לא שולח מייל ומחזיר משתמש בלי identities.
+        // במקום "שלחנו לכם מייל" (שלא יגיע), מעבירים להתחברות ומסבירים.
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          setIsLogin(true);
+          setPassword('');
+          setError(t('כבר יש חשבון עם המייל הזה. התחברו עם הסיסמה שלכם, ואם שכחתם אותה לחצו על "שכחתי סיסמה".', 'There is already an account with this e-mail. Log in with your password, or click "Forgot password" if you do not remember it.'));
+          return;
+        }
+
         setPending({ email, password });
       }
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : t('אירעה שגיאה. אנא נסה שוב.', 'Something went wrong. Please try again.'));
+      setError(authErrorText(err));
     } finally {
       setLoading(false);
     }
   };
+
+  // ההודעות של Supabase באות באנגלית וטכניות: מתרגמים את הנפוצות להסבר ברור
+  function authErrorText(err: unknown): string {
+    const code = (err as { code?: string } | null)?.code ?? '';
+    const message = err instanceof Error ? err.message : '';
+    if (code === 'invalid_credentials' || /invalid login credentials/i.test(message)) {
+      return t('המייל או הסיסמה לא נכונים. שכחתם את הסיסמה? לחצו על "שכחתי סיסמה".', 'Wrong e-mail or password. Forgot your password? Click "Forgot password".');
+    }
+    if (code === 'email_not_confirmed' || /email not confirmed/i.test(message)) {
+      return t('המייל עוד לא אומת. פתחו את המייל שקיבלתם מאיתנו ולחצו על הקישור (בדקו גם בספאם). לא הגיע? הירשמו שוב עם אותו מייל ונשלח קישור חדש.', 'Your e-mail is not verified yet. Open the e-mail we sent you and click the link (check spam too). Did not get it? Sign up again with the same e-mail and we will send a new link.');
+    }
+    if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || /rate limit/i.test(message)) {
+      return t('יותר מדי ניסיונות בזמן קצר. חכו כמה דקות ונסו שוב.', 'Too many attempts in a short time. Wait a few minutes and try again.');
+    }
+    if (code === 'user_already_exists' || /already registered/i.test(message)) {
+      return t('כבר יש חשבון עם המייל הזה. התחברו, או לחצו על "שכחתי סיסמה".', 'There is already an account with this e-mail. Log in, or click "Forgot password".');
+    }
+    if (code === 'weak_password') return passwordRuleText(t.lang);
+    return message || t('אירעה שגיאה. אנא נסה שוב.', 'Something went wrong. Please try again.');
+  }
 
   if (forgot) {
     return (
