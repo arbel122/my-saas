@@ -19,9 +19,5 @@
     </radialGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <circle cx="238" cy="276" r="104" fill="none" stroke="url(#ring)" stroke-width="50"/>
-  <circle cx="392" cy="122" r="112.5" fill="url(#glow)"/>
-  <g transform="translate(317 47) scale(6.25)">
-    <path fill="url(#gold)" d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/>
-  </g>
+  <circle cx="256" cy="256" r="118" fill="none" stroke="url(#ring)" stroke-width="56"/>
 </svg>
