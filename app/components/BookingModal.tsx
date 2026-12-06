@@ -69,7 +69,19 @@ export default function BookingModal({
       .then((d) => setStaff(Array.isArray(d.staff) ? d.staff : []))
       .catch(() => {});
   }, [siteId]);
-  const serviceStaff = staff.filter((m) => m.services.includes(service));
+  // הבחירה "אצל מי?" מוצגת תמיד כשיש צוות: אחרי בחירת שירות רק מי שעושה אותו, ולפני כן כל הצוות.
+  // מי שבוחר קודם מטפל רואה ברשימת השירותים רק את השירותים שלו.
+  const pickableStaff = service ? staff.filter((m) => m.services.includes(service)) : staff;
+  const pickedMember = staff.find((m) => m.id === staffId);
+  const shownServices = pickedMember ? services.filter((s) => pickedMember.services.includes(s.bookingName ?? s.name)) : services;
+  const pickStaff = (id: string) => {
+    setStaffId(id);
+    const member = staff.find((m) => m.id === id);
+    // השירות שנבחר לא נעשה אצל המטפל הזה: מנקים אותו כדי לבחור שירות שלו
+    const keepService = !member || member.services.includes(service) ? service : '';
+    if (keepService !== service) setService('');
+    loadSlots(keepService, date, id);
+  };
 
   // מקש Esc סוגר את החלון (חוץ מבזמן שליחה, כדי שהתור לא ייקבע "מאחורי הגב")
   useEffect(() => {
@@ -254,28 +266,16 @@ export default function BookingModal({
 
             <div className="grid md:grid-cols-2 gap-6 pt-6">
               <div className="space-y-5">
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">{t('שירות', 'Service')}</label>
-                  <select
-                    className="w-full p-4 rounded-xl border-2 bg-gray-50"
-                    value={service}
-                    onChange={(e) => { setService(e.target.value); setStaffId('any'); loadSlots(e.target.value, date, 'any'); }}
-                  >
-                    <option value="" disabled>{t('בחרו שירות...', 'Choose a service...')}</option>
-                    {services.map((s, i) => (
-                      <option key={i} value={s.bookingName ?? s.name}>{s.name} ({s.duration || t('60 דקות', '60 minutes')})</option>
-                    ))}
-                  </select>
-                </div>
-                {service && serviceStaff.length > 0 && (
+                {pickableStaff.length > 0 && (
                   <div>
                     <label className="block text-sm font-bold text-gray-700 mb-2">{t('אצל מי?', 'With whom?')}</label>
                     <div className="flex flex-wrap gap-2">
-                      {[{ id: 'any', name: t('ללא העדפה', 'No preference') }, ...serviceStaff].map((m) => (
+                      {[{ id: 'any', name: t('ללא העדפה', 'No preference') }, ...pickableStaff].map((m) => (
                         <button
                           key={m.id}
                           type="button"
-                          onClick={() => { setStaffId(m.id); loadSlots(service, date, m.id); }}
+                          aria-pressed={staffId === m.id}
+                          onClick={() => pickStaff(m.id)}
                           className={`px-4 py-2 rounded-full text-sm font-bold border-2 transition-all ${staffId === m.id ? 'text-white border-transparent' : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'}`}
                           style={staffId === m.id ? { backgroundColor: themeColor } : undefined}
                         >
@@ -285,6 +285,26 @@ export default function BookingModal({
                     </div>
                   </div>
                 )}
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">{t('שירות', 'Service')}</label>
+                  <select
+                    className="w-full p-4 rounded-xl border-2 bg-gray-50"
+                    value={service}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      // המטפל שנבחר נשאר אם הוא עושה את השירות, אחרת חוזרים ל"ללא העדפה"
+                      const nextStaff = pickedMember && pickedMember.services.includes(next) ? staffId : 'any';
+                      setService(next);
+                      setStaffId(nextStaff);
+                      loadSlots(next, date, nextStaff);
+                    }}
+                  >
+                    <option value="" disabled>{t('בחרו שירות...', 'Choose a service...')}</option>
+                    {shownServices.map((s, i) => (
+                      <option key={i} value={s.bookingName ?? s.name}>{s.name} ({s.duration || t('60 דקות', '60 minutes')})</option>
+                    ))}
+                  </select>
+                </div>
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-2">{t('תאריך', 'Date')}</label>
                   <input

@@ -16,6 +16,7 @@ import type { StaffCatalog } from '../utils/staff';
 import { SiteLangContext } from './SiteLangContext';
 import { apptTextIn, contentInLang, dirOf, siteLangOf, siteLangsOf, tr, translationOf, type SiteLang, type SiteTranslation } from '../utils/site-lang';
 import { formatSchedule, getSchedule } from '../utils/schedule';
+import { sizedImage } from '../utils/hero-image';
 
 type Props = {
   siteData: any;
@@ -109,6 +110,7 @@ export default function SiteView({ siteData: rawSiteData, siteId, isPreview = fa
   const heroKind = heroLayoutOf(siteData);
   const fullHero = heroKind === 'full';
   const splitHero = heroKind === 'split';
+  const heroImage = siteData.generatedImageUrl || `https://image.pollinations.ai/prompt/${siteData.imageKeywords || 'modern business'}?width=${splitHero ? '1200&height=1500' : '1920&height=1080'}&nologo=true`;
   const tint = sectionTint(theme, look.tint, mode);
   // צבע המותג כטקסט (מחירים): במצב כהה מבהירים אותו כדי שיהיה קריא
   const accentText = mode === 'dark' ? accentOnDark(siteData.themeColor) : theme;
@@ -283,13 +285,20 @@ export default function SiteView({ siteData: rawSiteData, siteId, isPreview = fa
           </div>
           <div className={`order-1 md:order-2 relative w-full aspect-[4/3] md:aspect-[4/5] overflow-hidden bg-gray-100 ${look.hero}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={siteData.generatedImageUrl || `https://image.pollinations.ai/prompt/${siteData.imageKeywords || 'modern business'}?width=1200&height=1500&nologo=true`} alt={t('תמונת העסק', 'The business')} className="absolute inset-0 w-full h-full object-cover" />
+            <picture>
+              <source media="(max-width: 767px)" srcSet={sizedImage(heroImage, 1000, 750)} />
+              <img src={sizedImage(heroImage, 1200, 1500)} alt={t('תמונת העסק', 'The business')} className="absolute inset-0 w-full h-full object-cover" />
+            </picture>
           </div>
         </div>
       ) : (
       <div className={fullHero ? '' : 'pt-6 pb-14 px-4 max-w-6xl mx-auto'}>
         <div className={`relative w-full overflow-hidden bg-gray-900 flex flex-col justify-end ${fullHero ? 'h-[88svh] min-h-[560px] max-h-[920px]' : `h-[420px] md:h-[560px] ${look.hero}`}`}>
-          <img src={siteData.generatedImageUrl || `https://image.pollinations.ai/prompt/${siteData.imageKeywords || 'modern business'}?width=1920&height=1080&nologo=true`} alt={t('תמונת רקע', 'Background')} className="absolute inset-0 w-full h-full object-cover" />
+          <picture>
+            {/* בטלפון: תמונה עומדת שנחתכה מראש ובחדות מלאה */}
+            <source media="(max-width: 767px)" srcSet={fullHero ? sizedImage(heroImage, 900, 1700) : sizedImage(heroImage, 900, 1100)} />
+            <img src={sizedImage(heroImage, 2000)} alt={t('תמונת רקע', 'Background')} className="absolute inset-0 w-full h-full object-cover" />
+          </picture>
           <div className={`absolute inset-0 ${centered ? 'bg-gradient-to-t from-black/75 via-black/25 to-black/5' : (lang === 'en' ? 'bg-gradient-to-r' : 'bg-gradient-to-l') + ' from-black/75 via-black/40 to-black/10'}`} />
           <div className={`relative z-10 w-full flex flex-col ${fullHero ? 'max-w-6xl mx-auto px-5 md:px-10 pt-28 pb-16 md:pb-24' : 'max-w-3xl p-6 md:p-12'} ${centered ? 'items-center text-center mx-auto' : `items-start ${startAlign}`}`}>
             <h2 className={`${look.heading} ${fullHero ? 'text-5xl md:text-7xl max-w-4xl' : 'text-4xl md:text-6xl'} text-white leading-[1.05] !mt-0 !mb-0`}>{siteData.heroTitle}</h2>
