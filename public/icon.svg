@@ -1,10 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2563eb"/>
-      <stop offset="1" stop-color="#7c3aed"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f3322"/>
+      <stop offset="1" stop-color="#04130b"/>
     </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b4e3c0"/>
+      <stop offset="0.55" stop-color="#5fae7f"/>
+      <stop offset="1" stop-color="#3a8f60"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8e8bf"/>
+      <stop offset="1" stop-color="#d2ad68"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#f0d28c" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#f0d28c" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <circle cx="256" cy="256" r="112" fill="none" stroke="#fff" stroke-width="52"/>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="238" cy="276" r="104" fill="none" stroke="url(#ring)" stroke-width="50"/>
+  <circle cx="392" cy="122" r="112.5" fill="url(#glow)"/>
+  <g transform="translate(317 47) scale(6.25)">
+    <path fill="url(#gold)" d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/>
+  </g>
 </svg>
