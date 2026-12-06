@@ -92,7 +92,7 @@ export default async function HomePage() {
         <div className="home-wrap">
           <nav className="home-nav" aria-label={t('ניווט ראשי', 'Main navigation')}>
             <Link href="/" aria-label={t('Opnyx, דף הבית', 'Opnyx, home')}>
-              <Logo size={34} accent="var(--h-accent)" />
+              <Logo size={34} />
             </Link>
 
             <div className="home-nav__links">

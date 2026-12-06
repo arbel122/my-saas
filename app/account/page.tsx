@@ -64,7 +64,7 @@ export default function AccountPage() {
       <div className="price-wrap">
         <nav className="price-top" aria-label={t('ניווט', 'Navigation')}>
           <Link href="/" aria-label={t('Opnyx, דף הבית', 'Opnyx, home')} style={{ textDecoration: 'none' }}>
-            <Logo size={36} accent="var(--u-blue)" />
+            <Logo size={36} />
           </Link>
         </nav>
 

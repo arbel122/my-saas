@@ -25,7 +25,7 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
       <div className="auth-main">
         <div className="auth-top">
           <Link href="/" className="auth-logo" aria-label={t('Opnyx, דף הבית', 'Opnyx, home')}>
-            <Logo size={36} accent="var(--u-blue)" />
+            <Logo size={36} />
           </Link>
           <LangSwitch />
         </div>
